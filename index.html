@@ -119,7 +119,7 @@
                     <span id="hudZoneRange" class="text-[11px] font-mono-num text-cyan-400">0 - 199</span>
                 </div>
                 <div id="hudZoneName" class="text-sm sm:text-base font-bold text-white tracking-wide truncate">
-                    Midnight Reef
+                    Azure Sky
                 </div>
                 <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5 border border-slate-800">
                     <div id="hudZoneProgress" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
@@ -148,7 +148,7 @@
             <div class="glass-panel px-6 py-3.5 rounded-full border-cyan-400/50 inline-flex items-center gap-3">
                 <span class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
                 <span class="text-base sm:text-lg font-bold text-cyan-100 tracking-wide">
-                    Tap, Click, or Press SPACE to Swim!
+                    Tap, Click, or Press SPACE to Fly!
                 </span>
             </div>
         </div>
@@ -157,21 +157,21 @@
     <!-- Zone Unlock Notification Banner -->
     <div id="zoneUnlockBanner" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none text-center w-11/12 max-w-md">
         <div class="glass-panel px-6 py-4 rounded-3xl border-2 border-cyan-400/70 shadow-[0_0_35px_rgba(6,182,212,0.5)]">
-            <div class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300 mb-1">New Depth Unlocked</div>
-            <div id="bannerZoneTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide">Bioluminescent Abyss</div>
-            <div id="bannerZoneSub" class="text-xs text-slate-300 mt-1">Current speed & hazards intensified!</div>
+            <div class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300 mb-1">New Altitude Unlocked</div>
+            <div id="bannerZoneTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide">Golden Dawn</div>
+            <div id="bannerZoneSub" class="text-xs text-slate-300 mt-1">Current speed & pillars intensified!</div>
         </div>
     </div>
 
     <!-- START SCREEN OVERLAY -->
     <div id="startScreen" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] overflow-y-auto">
         <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 flex flex-col gap-5 my-auto">
-            <!-- Start screen subtitle -->
+            <!-- Start screen header -->
             <div class="text-center">
                 <div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-bold tracking-widest uppercase mb-2">
                     <span>Open Sky Edition</span>
                     <span>•</span>
-                    <span>Live Scores</span>
+                    <span id="liveSyncStatusBadge">Live Cross-Device</span>
                     <span>•</span>
                     <span>Cap: 10,000</span>
                 </div>
@@ -241,7 +241,7 @@
         <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 flex flex-col gap-4 my-auto border-rose-500/40">
             <div class="text-center">
                 <div id="gameOverBadge" class="inline-block px-3 py-1 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs font-bold uppercase tracking-widest mb-1.5">
-                    Reef Collision!
+                    Sky Pillar Hit!
                 </div>
                 <h2 id="gameOverTitle" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
                     GAME OVER
@@ -262,7 +262,7 @@
 
             <div class="bg-slate-900/70 border border-slate-800/90 rounded-2xl px-4 py-2.5 flex items-center justify-between">
                 <span class="text-xs text-slate-400 font-semibold">Zone Reached:</span>
-                <span id="finalZoneVal" class="text-sm font-bold text-cyan-300">Midnight Reef</span>
+                <span id="finalZoneVal" class="text-sm font-bold text-cyan-300">Azure Sky</span>
             </div>
 
             <div class="flex flex-col gap-1.5">
@@ -281,7 +281,7 @@
                     Profile
                 </button>
                 <button id="playAgainBtn" class="flex-[2] btn-glow py-3.5 px-5 rounded-2xl font-extrabold text-base uppercase tracking-wider text-slate-950 cursor-pointer flex items-center justify-center gap-2">
-                    <span>SWIM AGAIN</span>
+                    <span>FLY AGAIN</span>
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
@@ -293,11 +293,11 @@
 
 <script>
 /**
- * FLY-SHARK: Sky & Birds Arcade Game with Live Player Scores
+ * FLY-SHARK: Sky & Birds Arcade Game with Cross-Device Live Player Scores
  * - 195 countries with crisp SVG flags
  * - Unique username validation (max 12 characters)
- * - Sky backdrop with sun/moon glow, drifting clouds, distant horizon & flapping birds
- * - Live score sync across players (real-time BroadcastChannel + cloud/storage sync)
+ * - Sky backdrop with sun glow, drifting clouds, distant horizon & flapping birds
+ * - Real cross-device live score sync across PC, phone & different browsers
  */
 
 (function() {
@@ -856,24 +856,269 @@
         }
     }
 
+    // =========================================================================
+    // 4. CROSS-DEVICE LIVE LEADERBOARD & UNIQUE USERNAME ENGINE
+    // =========================================================================
     const STORAGE_KEYS = {
-        PROFILE: 'flyshark_profile_v2',
-        LEADERBOARD: 'flyshark_live_leaderboard_v2'
+        PROFILE: 'flyshark_profile_v4',
+        LEADERBOARD: 'flyshark_live_leaderboard_v4',
+        DEVICE_ID: 'flyshark_device_id_v4',
+        LIVE_PULSE: 'flyshark_live_pulse_v4'
     };
 
-    // No pre-seeded fake/demo scores: only real players who join/play appear
-    const DEFAULT_LEADERBOARD = [];
+    function getOrCreateDeviceId() {
+        try {
+            let id = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+            if (!id) {
+                id = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+                localStorage.setItem(STORAGE_KEYS.DEVICE_ID, id);
+            }
+            return id;
+        } catch (e) {
+            return 'dev_' + Math.random().toString(36).slice(2, 10);
+        }
+    }
 
-    // Live cross-tab & real-time cloud/storage sync channel
+    const DEVICE_ID = getOrCreateDeviceId();
+
     const liveChannel = (typeof BroadcastChannel !== 'undefined')
-        ? new BroadcastChannel('flyshark_live_scores_v2')
+        ? new BroadcastChannel('flyshark_live_scores_v4')
         : null;
 
-    // Cloud Firestore live leaderboard support when hosted with Firebase config
     let cloudDb = null;
     let cloudCollectionRef = null;
     let cloudAppId = 'fly-shark-live';
     let cloudReady = false;
+    let publicSyncActive = false;
+
+    function normalizeUsername(name) {
+        return String(name || "").trim().replace(/\s+/g, " ").slice(0, MAX_USERNAME_LEN);
+    }
+
+    function loadProfile() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const validCountry = COUNTRIES_195.some(c => c.code === parsed.country) ? parsed.country : "BD";
+                const rawName = normalizeUsername(parsed.name);
+                return {
+                    name: rawName,
+                    country: validCountry,
+                    bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, Number(parsed.bestScore) || 0))
+                };
+            }
+        } catch (e) {}
+        return {
+            name: "",
+            country: "BD",
+            bestScore: 0
+        };
+    }
+
+    function saveProfile(profile) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify({
+                name: normalizeUsername(profile.name),
+                country: profile.country,
+                bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, profile.bestScore))
+            }));
+        } catch (e) {}
+    }
+
+    function loadLeaderboard() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.LEADERBOARD);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed
+                        .map(item => ({
+                            name: normalizeUsername(item.name),
+                            country: COUNTRIES_195.some(c => c.code === item.country) ? item.country : "BD",
+                            score: Math.min(MAX_SCORE_CAP, Math.max(0, Number(item.score) || 0)),
+                            updatedAt: Number(item.updatedAt) || 0,
+                            deviceId: String(item.deviceId || ""),
+                            isPlaying: Boolean(item.isPlaying)
+                        }))
+                        .filter(item => item.name.length > 0)
+                        .sort((a, b) => (b.score - a.score) || ((b.updatedAt || 0) - (a.updatedAt || 0)))
+                        .slice(0, 50);
+                }
+            }
+        } catch (e) {}
+        return [];
+    }
+
+    function saveLeaderboard(list) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list.slice(0, 50)));
+        } catch (e) {}
+    }
+
+    let leaderboard = loadLeaderboard();
+    let playerProfile = loadProfile();
+    saveProfile(playerProfile);
+
+    function isUsernameTaken(candidateName, leaderboardList, currentActiveName = "") {
+        const target = normalizeUsername(candidateName).toLowerCase();
+        if (!target) return false;
+        const activeLower = normalizeUsername(currentActiveName).toLowerCase();
+        return leaderboardList.some(entry => {
+            const entryLower = normalizeUsername(entry.name).toLowerCase();
+            return entryLower === target && entryLower !== activeLower;
+        });
+    }
+
+    function mergeEntriesIntoBoard(incomingEntries) {
+        const mergedMap = new Map();
+        for (const item of [...leaderboard, ...(incomingEntries || [])]) {
+            const cleanName = normalizeUsername(item && item.name);
+            if (!cleanName) continue;
+            const key = cleanName.toLowerCase();
+            const cCode = COUNTRIES_195.some(c => c.code === item.country) ? item.country : "BD";
+            const sc = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(Number(item.score) || 0)));
+            const ts = Number(item.updatedAt) || 0;
+            const dev = String(item.deviceId || "");
+            const playing = Boolean(item.isPlaying);
+
+            const prev = mergedMap.get(key);
+            if (!prev) {
+                mergedMap.set(key, { name: cleanName, country: cCode, score: sc, updatedAt: ts, deviceId: dev, isPlaying: playing });
+            } else {
+                const newerWins = ts >= (prev.updatedAt || 0);
+                const nextScore = Math.max(prev.score, sc);
+                mergedMap.set(key, {
+                    name: newerWins ? cleanName : prev.name,
+                    country: newerWins ? cCode : prev.country,
+                    score: nextScore,
+                    updatedAt: Math.max(prev.updatedAt || 0, ts),
+                    deviceId: newerWins && dev ? dev : (prev.deviceId || dev),
+                    isPlaying: newerWins ? playing : prev.isPlaying
+                });
+            }
+        }
+
+        leaderboard = Array.from(mergedMap.values())
+            .sort((a, b) => (b.score - a.score) || ((b.updatedAt || 0) - (a.updatedAt || 0)))
+            .slice(0, 50);
+        saveLeaderboard(leaderboard);
+    }
+
+    function upsertLeaderboardEntry(name, country, incomingScore, allowLower = false, isPlaying = false) {
+        const cleanName = normalizeUsername(name);
+        if (!cleanName) return;
+        const cappedScore = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(incomingScore)));
+        const existingIdx = leaderboard.findIndex(e => e.name.toLowerCase() === cleanName.toLowerCase());
+        const nowTs = Date.now();
+
+        if (existingIdx >= 0) {
+            leaderboard[existingIdx].country = country;
+            leaderboard[existingIdx].updatedAt = nowTs;
+            leaderboard[existingIdx].deviceId = DEVICE_ID;
+            leaderboard[existingIdx].isPlaying = Boolean(isPlaying);
+            if (allowLower || cappedScore > leaderboard[existingIdx].score) {
+                leaderboard[existingIdx].score = cappedScore;
+            }
+        } else {
+            leaderboard.push({
+                name: cleanName,
+                country,
+                score: cappedScore,
+                updatedAt: nowTs,
+                deviceId: DEVICE_ID,
+                isPlaying: Boolean(isPlaying)
+            });
+        }
+
+        leaderboard.sort((a, b) => (b.score - a.score) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+        leaderboard = leaderboard.slice(0, 50);
+        saveLeaderboard(leaderboard);
+    }
+
+    // Cross-device public live board sync via multiple reliable public endpoints
+    const LIVE_BOARD_ID = 'flyshark_global_world_board_v4';
+    const JSONBLOB_URL = 'https://jsonblob.com/api/jsonBlob';
+    const KEYVAL_GET = `https://keyvalue.immanuel.co/api/KeyVal/getValue/${LIVE_BOARD_ID}`;
+    const KEYVAL_SET = `https://keyvalue.immanuel.co/api/KeyVal/updateValue/${LIVE_BOARD_ID}`;
+
+    function writePulseFallback(entries) {
+        try {
+            const slim = (entries || []).slice(0, 30).map(e => ({
+                n: e.name,
+                c: e.country,
+                s: e.score,
+                t: e.updatedAt || Date.now(),
+                d: e.deviceId || DEVICE_ID,
+                p: e.isPlaying ? 1 : 0
+            }));
+            localStorage.setItem(STORAGE_KEYS.LIVE_PULSE, JSON.stringify(slim));
+        } catch (e) {}
+    }
+
+    function readPulseFallback() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.LIVE_PULSE);
+            if (!raw) return [];
+            const arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return [];
+            return arr.map(x => ({
+                name: x.n,
+                country: x.c,
+                score: x.s,
+                updatedAt: x.t,
+                deviceId: x.d,
+                isPlaying: Boolean(x.p)
+            }));
+        } catch (e) {
+            return [];
+        }
+    }
+
+    async function fetchRemoteLiveBoard() {
+        let receivedAny = false;
+        try {
+            const res = await fetch(`${KEYVAL_GET}?_=${Date.now()}`, { cache: 'no-store' });
+            if (res.ok) {
+                const text = await res.text();
+                if (text && text !== '""' && text !== 'null') {
+                    const parsed = JSON.parse(text);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        receivedAny = true;
+                        publicSyncActive = true;
+                        mergeEntriesIntoBoard(parsed);
+                    }
+                }
+            }
+        } catch (e) {}
+
+        const pulseLocal = readPulseFallback();
+        if (pulseLocal.length > 0) {
+            mergeEntriesIntoBoard(pulseLocal);
+            receivedAny = true;
+        }
+
+        if (receivedAny) {
+            updateSyncBadge();
+            refreshAllLeaderboards();
+        }
+    }
+
+    async function pushBoardToRemote() {
+        const snapshot = leaderboard.slice(0, 30);
+        writePulseFallback(snapshot);
+        try {
+            const payload = JSON.stringify(snapshot);
+            const res = await fetch(`${KEYVAL_SET}/${encodeURIComponent(payload)}`, {
+                method: 'POST',
+                cache: 'no-store'
+            });
+            if (res.ok) {
+                publicSyncActive = true;
+                updateSyncBadge();
+            }
+        } catch (e) {}
+    }
 
     async function initCloudLiveLeaderboard() {
         try {
@@ -904,6 +1149,7 @@
             cloudDb = getFirestore(app);
             cloudCollectionRef = collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'live_scores');
             cloudReady = true;
+            updateSyncBadge();
 
             onSnapshot(cloudCollectionRef, (snapshot) => {
                 const remoteEntries = [];
@@ -915,35 +1161,18 @@
                         name: cleanName,
                         country: COUNTRIES_195.some(c => c.code === data.country) ? data.country : "BD",
                         score: Math.min(MAX_SCORE_CAP, Math.max(0, Number(data.score) || 0)),
-                        updatedAt: Number(data.updatedAt) || 0
+                        updatedAt: Number(data.updatedAt) || 0,
+                        deviceId: String(data.deviceId || ""),
+                        isPlaying: Boolean(data.isPlaying)
                     });
                 });
-
-                // Merge with any active local/broadcast entries by taking max score per player
-                const mergedMap = new Map();
-                for (const item of [...leaderboard, ...remoteEntries]) {
-                    const key = item.name.toLowerCase();
-                    const prev = mergedMap.get(key);
-                    if (!prev || item.score > prev.score || item.updatedAt > (prev.updatedAt || 0)) {
-                        mergedMap.set(key, {
-                            name: item.name,
-                            country: item.country,
-                            score: prev ? Math.max(prev.score, item.score) : item.score,
-                            updatedAt: Math.max(prev?.updatedAt || 0, item.updatedAt || 0)
-                        });
-                    }
-                }
-                leaderboard = Array.from(mergedMap.values())
-                    .sort((a, b) => b.score - a.score)
-                    .slice(0, 25);
-                saveLeaderboard(leaderboard);
+                mergeEntriesIntoBoard(remoteEntries);
                 refreshAllLeaderboards();
-            }, (err) => {
-                console.warn("Live score listener fallback:", err);
             });
 
-            // Publish current real player immediately
-            pushPlayerToCloud(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
+            if (playerProfile.name) {
+                pushPlayerToCloud(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
+            }
         } catch (e) {
             cloudReady = false;
         }
@@ -954,131 +1183,25 @@
     }
 
     async function pushPlayerToCloud(name, country, scoreVal, isPlaying = false) {
-        if (!cloudReady || !cloudDb || !cloudCollectionRef) return;
         const cleanName = normalizeUsername(name);
         if (!cleanName) return;
+        const safeScore = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(scoreVal || 0)));
+
+        await pushBoardToRemote();
+
+        if (!cloudReady || !cloudDb || !cloudCollectionRef) return;
         try {
             const docRef = doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'live_scores', sanitizeDocId(cleanName));
             await setDoc(docRef, {
                 name: cleanName,
                 country: country || "BD",
-                score: Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(scoreVal || 0))),
+                score: safeScore,
                 isPlaying: Boolean(isPlaying),
+                deviceId: DEVICE_ID,
                 updatedAt: Date.now()
             }, { merge: true });
         } catch (e) {}
     }
-
-    function loadProfile() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                const validCountry = COUNTRIES_195.some(c => c.code === parsed.country) ? parsed.country : "BD";
-                const rawName = normalizeUsername(parsed.name);
-                const cleanName = rawName || `Player_${Math.floor(100 + Math.random() * 899)}`;
-                return {
-                    name: cleanName,
-                    country: validCountry,
-                    bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, Number(parsed.bestScore) || 0))
-                };
-            }
-        } catch (e) {}
-        return {
-            name: `Player_${Math.floor(100 + Math.random() * 899)}`,
-            country: "BD",
-            bestScore: 0
-        };
-    }
-
-    function saveProfile(profile) {
-        try {
-            localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify({
-                name: profile.name.slice(0, MAX_USERNAME_LEN),
-                country: profile.country,
-                bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, profile.bestScore))
-            }));
-        } catch (e) {}
-    }
-
-    function normalizeUsername(name) {
-        return String(name || "").trim().replace(/\s+/g, " ").slice(0, MAX_USERNAME_LEN);
-    }
-
-    function isUsernameTaken(candidateName, leaderboardList, currentActiveName = "") {
-        const target = normalizeUsername(candidateName).toLowerCase();
-        if (!target) return false;
-        const activeLower = normalizeUsername(currentActiveName).toLowerCase();
-        return leaderboardList.some(entry => {
-            const entryLower = normalizeUsername(entry.name).toLowerCase();
-            return entryLower === target && entryLower !== activeLower;
-        });
-    }
-
-    function loadLeaderboard() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEYS.LEADERBOARD);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                    return parsed
-                        .map(item => ({
-                            name: normalizeUsername(item.name),
-                            country: COUNTRIES_195.some(c => c.code === item.country) ? item.country : "BD",
-                            score: Math.min(MAX_SCORE_CAP, Math.max(0, Number(item.score) || 0)),
-                            updatedAt: Number(item.updatedAt) || 0
-                        }))
-                        .filter(item => item.name.length > 0)
-                        .sort((a, b) => b.score - a.score)
-                        .slice(0, 25);
-                }
-            }
-        } catch (e) {}
-        return [];
-    }
-
-    function saveLeaderboard(list) {
-        try {
-            localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list.slice(0, 25)));
-        } catch (e) {}
-    }
-
-    let leaderboard = loadLeaderboard();
-    let playerProfile = loadProfile();
-    saveProfile(playerProfile);
-
-    if (isUsernameTaken(playerProfile.name, leaderboard, "")) {
-        playerProfile.name = `Shark_${Math.floor(100 + Math.random() * 899)}`;
-        saveProfile(playerProfile);
-    }
-
-    function upsertLeaderboardEntry(name, country, incomingScore, allowLower = false) {
-        const cleanName = normalizeUsername(name);
-        if (!cleanName) return;
-        const cappedScore = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(incomingScore)));
-        const existingIdx = leaderboard.findIndex(e => e.name.toLowerCase() === cleanName.toLowerCase());
-        const nowTs = Date.now();
-
-        if (existingIdx >= 0) {
-            leaderboard[existingIdx].country = country;
-            leaderboard[existingIdx].updatedAt = nowTs;
-            if (allowLower || cappedScore > leaderboard[existingIdx].score) {
-                leaderboard[existingIdx].score = cappedScore;
-            }
-        } else {
-            leaderboard.push({ name: cleanName, country, score: cappedScore, updatedAt: nowTs });
-        }
-
-        leaderboard.sort((a, b) => b.score - a.score);
-        leaderboard = leaderboard.slice(0, 25);
-        saveLeaderboard(leaderboard);
-    }
-
-    // Register only the active real player on load (zero fake/demo scores)
-    (function syncInitialProfileToBoard() {
-        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
-        initCloudLiveLeaderboard();
-    })();
 
     function broadcastLiveScore(name, country, liveScore, isFinal = false) {
         const cleanName = normalizeUsername(name);
@@ -1090,6 +1213,8 @@
             country,
             score: capped,
             isFinal,
+            isPlaying: !isFinal,
+            deviceId: DEVICE_ID,
             ts: Date.now()
         };
         if (liveChannel) {
@@ -1098,30 +1223,32 @@
         pushPlayerToCloud(cleanName, country, capped, !isFinal);
     }
 
-    function submitScoreToLeaderboard(name, country, newScore) {
-        upsertLeaderboardEntry(name, country, newScore, false);
+    function submitScoreToLeaderboard(name, country, newScore, isPlaying = false) {
+        upsertLeaderboardEntry(name, country, newScore, false, isPlaying);
         refreshAllLeaderboards();
-        broadcastLiveScore(name, country, newScore, true);
+        broadcastLiveScore(name, country, newScore, !isPlaying);
     }
 
     if (liveChannel) {
         liveChannel.onmessage = (event) => {
             const data = event && event.data;
             if (!data || data.type !== 'LIVE_SCORE_UPDATE') return;
-            upsertLeaderboardEntry(data.name, data.country, data.score, false);
+            upsertLeaderboardEntry(data.name, data.country, data.score, false, Boolean(data.isPlaying));
             refreshAllLeaderboards();
         };
     }
 
     window.addEventListener('storage', (e) => {
-        if (e.key === STORAGE_KEYS.LEADERBOARD) {
+        if (e.key === STORAGE_KEYS.LEADERBOARD || e.key === STORAGE_KEYS.LIVE_PULSE) {
             leaderboard = loadLeaderboard();
+            const pulse = readPulseFallback();
+            if (pulse.length > 0) mergeEntriesIntoBoard(pulse);
             refreshAllLeaderboards();
         }
     });
 
     // =========================================================================
-    // 4. DOM REFERENCES & UI RENDERING
+    // 5. DOM REFERENCES & UI RENDERING
     // =========================================================================
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
@@ -1140,6 +1267,7 @@
     const bannerZoneTitle = document.getElementById('bannerZoneTitle');
     const bannerZoneSub = document.getElementById('bannerZoneSub');
 
+    const liveSyncStatusBadge = document.getElementById('liveSyncStatusBadge');
     const startScreen = document.getElementById('startScreen');
     const countryDropdownBtn = document.getElementById('countryDropdownBtn');
     const countryDropdownMenu = document.getElementById('countryDropdownMenu');
@@ -1167,6 +1295,17 @@
     const muteBtn = document.getElementById('muteBtn');
     const iconSoundOn = document.getElementById('iconSoundOn');
     const iconSoundOff = document.getElementById('iconSoundOff');
+
+    function updateSyncBadge() {
+        if (!liveSyncStatusBadge) return;
+        if (cloudReady || publicSyncActive) {
+            liveSyncStatusBadge.textContent = "Global Live Sync";
+            liveSyncStatusBadge.classList.add("text-emerald-300");
+        } else {
+            liveSyncStatusBadge.textContent = "World Live Board";
+            liveSyncStatusBadge.classList.remove("text-emerald-300");
+        }
+    }
 
     let selectedCountryCode = playerProfile.country;
 
@@ -1278,24 +1417,42 @@
             .replace(/"/g, '&quot;');
     }
 
+    function selectPlayerFromBoard(entry) {
+        if (!entry || gameState !== STATE.START) return;
+        const cleanName = normalizeUsername(entry.name);
+        if (!cleanName) return;
+        setSelectedCountry(entry.country);
+        usernameInput.value = cleanName;
+        playerProfile.name = cleanName;
+        playerProfile.country = entry.country;
+        playerProfile.bestScore = Math.max(playerProfile.bestScore, entry.score || 0);
+        saveProfile(playerProfile);
+        updateCharCountBadge();
+        nameErrorMsg.classList.add('hidden');
+        refreshAllLeaderboards();
+    }
+
     function renderLeaderboard(containerEl, highlightName = "") {
-        const topList = leaderboard.slice(0, 10);
+        const topList = leaderboard.slice(0, 15);
         if (topList.length === 0) {
-            containerEl.innerHTML = `<div class="text-center text-slate-400 text-xs py-4">Waiting for real players to dive in...</div>`;
+            containerEl.innerHTML = `<div class="text-center text-slate-400 text-xs py-4">No live scores yet — select country, enter name & play!</div>`;
             return;
         }
 
         containerEl.innerHTML = topList.map((entry, idx) => {
             const rank = idx + 1;
             const isCurrentPlayer = highlightName && entry.name.toLowerCase() === highlightName.toLowerCase();
-            const isRecent = entry.updatedAt && (Date.now() - entry.updatedAt) < 20000;
+            const isRecent = entry.updatedAt && (Date.now() - entry.updatedAt) < 120000;
+            const isActiveNow = Boolean(entry.isPlaying && isRecent);
             let rankBadge = `<span class="font-mono-num text-xs font-bold text-slate-400 w-6 text-center">#${rank}</span>`;
             if (rank === 1) rankBadge = `<span class="text-base w-6 text-center">🥇</span>`;
             else if (rank === 2) rankBadge = `<span class="text-base w-6 text-center">🥈</span>`;
             else if (rank === 3) rankBadge = `<span class="text-base w-6 text-center">🥉</span>`;
 
             return `
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm ${
+                <div data-player-name="${escapeHtml(entry.name)}" class="leaderboard-row flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm transition ${
+                    gameState === STATE.START ? 'cursor-pointer hover:bg-slate-800/90' : ''
+                } ${
                     isCurrentPlayer
                         ? 'bg-cyan-500/15 border border-cyan-400/50 text-white'
                         : 'bg-slate-900/75 border border-slate-800/70 text-slate-200'
@@ -1307,12 +1464,22 @@
                         </span>
                         <span class="font-semibold truncate max-w-[130px] sm:max-w-[165px]">${escapeHtml(entry.name)}</span>
                         ${isCurrentPlayer ? '<span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-cyan-400/20 text-cyan-300">You</span>' : ''}
-                        ${isRecent ? '<span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">LIVE</span>' : ''}
+                        ${isActiveNow ? '<span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300">PLAYING</span>' : (isRecent ? '<span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">LIVE</span>' : '')}
                     </div>
                     <span class="font-mono-num font-bold text-cyan-300 ml-2">${entry.score.toLocaleString()}</span>
                 </div>
             `;
         }).join('');
+
+        if (gameState === STATE.START) {
+            containerEl.querySelectorAll('.leaderboard-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    const pName = row.getAttribute('data-player-name');
+                    const found = leaderboard.find(item => item.name.toLowerCase() === String(pName || '').toLowerCase());
+                    if (found) selectPlayerFromBoard(found);
+                });
+            });
+        }
     }
 
     function refreshAllLeaderboards() {
@@ -1323,7 +1490,44 @@
     setSelectedCountry(playerProfile.country);
     usernameInput.value = playerProfile.name;
     updateCharCountBadge();
-    refreshAllLeaderboards();
+
+    // Start cross-device sync right away and poll frequently so all devices stay aligned
+    (function bootstrapLiveSync() {
+        if (playerProfile.name) {
+            upsertLeaderboardEntry(playerProfile.name, playerProfile.country, playerProfile.bestScore, false, false);
+        }
+        refreshAllLeaderboards();
+        fetchRemoteLiveBoard().then(() => {
+            if (leaderboard.length > 0) {
+                pushBoardToRemote();
+            }
+        });
+        initCloudLiveLeaderboard();
+        setInterval(fetchRemoteLiveBoard, 2500);
+        setInterval(() => {
+            if (playerProfile.name) {
+                const activeScore = gameState === STATE.PLAYING
+                    ? Math.max(playerProfile.bestScore, score)
+                    : playerProfile.bestScore;
+                upsertLeaderboardEntry(
+                    playerProfile.name,
+                    playerProfile.country,
+                    activeScore,
+                    false,
+                    gameState === STATE.PLAYING
+                );
+                refreshAllLeaderboards();
+                broadcastLiveScore(
+                    playerProfile.name,
+                    playerProfile.country,
+                    activeScore,
+                    gameState !== STATE.PLAYING
+                );
+            } else {
+                fetchRemoteLiveBoard();
+            }
+        }, 5000);
+    })();
 
     usernameInput.addEventListener('input', () => {
         if (usernameInput.value.length > MAX_USERNAME_LEN) {
@@ -1334,7 +1538,7 @@
     });
 
     // =========================================================================
-    // 5. GAME ENGINE STATE, SKY CLOUDS, BIRDS & ANIMATED PILLARS
+    // 6. GAME ENGINE STATE, SKY CLOUDS, BIRDS & ANIMATED PILLARS
     // =========================================================================
     let width = 0;
     let height = 0;
@@ -1442,7 +1646,9 @@
         shark.rotation = 0;
         shark.invulnFlash = 0;
         updateHud();
-        broadcastLiveScore(playerProfile.name, playerProfile.country, 0, false);
+        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, playerProfile.bestScore, false, true);
+        refreshAllLeaderboards();
+        broadcastLiveScore(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
     }
 
     function spawnPipe(spawnX) {
@@ -1534,7 +1740,7 @@
     }
 
     // =========================================================================
-    // 6. STATE TRANSITIONS & CONTROLS
+    // 7. STATE TRANSITIONS & CONTROLS
     // =========================================================================
     function showStartScreen() {
         gameState = STATE.START;
@@ -1545,6 +1751,7 @@
         setSelectedCountry(playerProfile.country);
         updateCharCountBadge();
         nameErrorMsg.classList.add('hidden');
+        fetchRemoteLiveBoard().then(refreshAllLeaderboards);
         refreshAllLeaderboards();
     }
 
@@ -1564,6 +1771,9 @@
             spawnPipe(width + 80);
             spawnPipe(width + 80 + PIPE_SPAWN_INTERVAL);
             spawnPipe(width + 80 + PIPE_SPAWN_INTERVAL * 2);
+            upsertLeaderboardEntry(playerProfile.name, playerProfile.country, Math.max(playerProfile.bestScore, score), false, true);
+            refreshAllLeaderboards();
+            broadcastLiveScore(playerProfile.name, playerProfile.country, Math.max(playerProfile.bestScore, score), false);
         }
         if (gameState === STATE.PLAYING) {
             shark.vy = JUMP_IMPULSE;
@@ -1586,7 +1796,7 @@
             saveProfile(playerProfile);
         }
 
-        submitScoreToLeaderboard(playerProfile.name, playerProfile.country, finalCapped);
+        submitScoreToLeaderboard(playerProfile.name, playerProfile.country, Math.max(playerProfile.bestScore, finalCapped), false);
 
         const biome = getBiomeForScore(finalCapped);
         gameOverBadge.textContent = reasonText;
@@ -1609,6 +1819,12 @@
     startPlayBtn.addEventListener('click', () => {
         sound.init();
         const rawInput = usernameInput.value.trim();
+        if (!rawInput) {
+            nameErrorMsg.textContent = "Please enter your player username (max 12 chars).";
+            nameErrorMsg.classList.remove('hidden');
+            usernameInput.focus();
+            return;
+        }
         if (rawInput.length > MAX_USERNAME_LEN) {
             nameErrorMsg.textContent = `Username must be ${MAX_USERNAME_LEN} characters or fewer.`;
             nameErrorMsg.classList.remove('hidden');
@@ -1616,7 +1832,7 @@
             return;
         }
 
-        const chosenName = normalizeUsername(rawInput) || "Sharky";
+        const chosenName = normalizeUsername(rawInput);
         if (isUsernameTaken(chosenName, leaderboard, playerProfile.name)) {
             nameErrorMsg.textContent = `"${chosenName}" is already taken! Choose a unique name.`;
             nameErrorMsg.classList.remove('hidden');
@@ -1625,12 +1841,12 @@
         }
 
         nameErrorMsg.classList.add('hidden');
-        const oldNameLower = playerProfile.name.toLowerCase();
+        const oldNameLower = (playerProfile.name || "").toLowerCase();
         const newNameLower = chosenName.toLowerCase();
 
-        if (oldNameLower !== newNameLower) {
+        if (oldNameLower && oldNameLower !== newNameLower) {
             const oldIdx = leaderboard.findIndex(e => e.name.toLowerCase() === oldNameLower);
-            const carriedBest = oldIdx >= 0 ? Math.max(playerProfile.bestScore, leaderboard[oldIdx].score) : playerProfile.bestScore;
+            const carriedBest = oldIdx >= 0 ? Math.max(playerProfile.bestScore, leaderboard[oldIdx].score) : 0;
             if (oldIdx >= 0) {
                 leaderboard.splice(oldIdx, 1);
             }
@@ -1638,12 +1854,15 @@
             playerProfile.country = selectedCountryCode;
             playerProfile.bestScore = carriedBest;
             saveProfile(playerProfile);
-            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore);
+            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore, true);
         } else {
+            const existingEntry = leaderboard.find(e => e.name.toLowerCase() === newNameLower);
+            const existingBest = existingEntry ? Math.max(playerProfile.bestScore, existingEntry.score || 0) : playerProfile.bestScore;
             playerProfile.name = chosenName;
             playerProfile.country = selectedCountryCode;
+            playerProfile.bestScore = existingBest;
             saveProfile(playerProfile);
-            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore);
+            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore, true);
         }
 
         enterReadyState();
@@ -1651,6 +1870,10 @@
 
     playAgainBtn.addEventListener('click', () => {
         sound.init();
+        if (!playerProfile.name) {
+            showStartScreen();
+            return;
+        }
         enterReadyState();
     });
 
@@ -1678,7 +1901,7 @@
     });
 
     // =========================================================================
-    // 7. PHYSICS & COLLISION UPDATE LOOP
+    // 8. PHYSICS & COLLISION UPDATE LOOP
     // =========================================================================
     function update(dt) {
         frameCount++;
@@ -1793,9 +2016,10 @@
                         score = Math.min(MAX_SCORE_CAP, score + 1);
                         sound.playScore();
                         updateHud();
-                        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, Math.max(playerProfile.bestScore, score), false);
+                        const boardScore = Math.max(playerProfile.bestScore, score);
+                        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, boardScore, false, true);
                         refreshAllLeaderboards();
-                        broadcastLiveScore(playerProfile.name, playerProfile.country, score, false);
+                        broadcastLiveScore(playerProfile.name, playerProfile.country, boardScore, false);
                     }
                 }
 
@@ -1820,7 +2044,7 @@
     }
 
     // =========================================================================
-    // 8. RENDERING: SKY BACKDROP, CLOUDS, FLYING BIRDS, PILLARS & SHARK
+    // 9. RENDERING: SKY BACKDROP, CLOUDS, FLYING BIRDS, PILLARS & SHARK
     // =========================================================================
     function drawCloud(cl, color) {
         ctx.save();
@@ -1862,7 +2086,6 @@
         const floorY = height - 56;
         const timeSec = frameCount / 60;
 
-        // Sun / celestial orb in the sky
         ctx.save();
         const sunX = width * 0.78 - skyScrollFar * 0.04;
         const sunY = Math.max(95, height * 0.22);
@@ -1881,13 +2104,11 @@
         ctx.fill();
         ctx.restore();
 
-        // Drifting sky clouds
         for (const cl of clouds) {
             const bobY = Math.sin(timeSec * 1.4 + cl.bobPhase) * 3;
             drawCloud({ ...cl, y: cl.y + bobY }, biome.cloudColor);
         }
 
-        // Distant sky mountains / cloud ridge along horizon
         ctx.save();
         ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
         ctx.beginPath();
@@ -1902,12 +2123,10 @@
         ctx.fill();
         ctx.restore();
 
-        // Flying birds across the sky
         for (const b of skyBirds) {
             drawBird(b, biome.birdColor);
         }
 
-        // Wind streaks in the air
         ctx.save();
         ctx.lineCap = 'round';
         for (const w of windWisps) {
@@ -1921,7 +2140,6 @@
         }
         ctx.restore();
 
-        // Sky horizon ground strip
         ctx.save();
         const groundGrad = ctx.createLinearGradient(0, floorY, 0, height);
         groundGrad.addColorStop(0, "#0f172a");
@@ -1972,7 +2190,6 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Animated waving energy veins inside pillar
         ctx.strokeStyle = biome.accent;
         ctx.globalAlpha = 0.25 + 0.3 * pulse;
         ctx.lineWidth = 1.6;
@@ -1988,7 +2205,6 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
 
-        // Pulsing bioluminescent coral polyps along pillar sides
         if (pipeObj.polyps && h > 36) {
             for (const pol of pipeObj.polyps) {
                 const py = y + 14 + (h - 28) * pol.yRatio;
@@ -2003,7 +2219,6 @@
             ctx.globalAlpha = 1;
         }
 
-        // Swaying kelp fronds near gap lip
         for (const k of pipeObj.kelpSeeds) {
             const kx = drawX + drawW * k.offsetRatio;
             const ky = isTop ? (y + h) : y;
@@ -2016,7 +2231,6 @@
             ctx.stroke();
         }
 
-        // Animated lip cap with pulsing energy core
         const capH = 16;
         const capY = isTop ? (y + h - capH) : y;
         ctx.fillStyle = biome.pipePrimary;
@@ -2074,7 +2288,6 @@
         const tailSwing = Math.sin(shark.tailPhase) * 9;
         const finFlap = Math.sin(shark.finPhase) * 3.5;
 
-        // Tail fin
         ctx.fillStyle = "#0284c7";
         ctx.strokeStyle = "#bae6fd";
         ctx.lineWidth = 1.6;
@@ -2087,7 +2300,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Dorsal fin
         ctx.fillStyle = "#0369a1";
         ctx.beginPath();
         ctx.moveTo(-4, -12);
@@ -2097,7 +2309,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Shark body
         const bodyGrad = ctx.createLinearGradient(0, -16, 0, 16);
         bodyGrad.addColorStop(0, "#38bdf8");
         bodyGrad.addColorStop(0.55, "#0284c7");
@@ -2114,7 +2325,6 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Pectoral fin
         ctx.fillStyle = "#7dd3fc";
         ctx.beginPath();
         ctx.moveTo(-2, 4);
@@ -2123,7 +2333,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Eye
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
         ctx.arc(11, -4, 4.2, 0, Math.PI * 2);
@@ -2139,7 +2348,6 @@
         ctx.arc(12.8, -4.8, 0.85, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gill slits
         ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
         ctx.lineWidth = 1.4;
         for (let g = 0; g < 3; g++) {
