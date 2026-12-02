@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fly-Shark | Deep Sea Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000000;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.4);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.7);
+        }
+        .glass-panel {
+            background: rgba(5, 10, 20, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(56, 189, 248, 0.08);
+        }
+        .btn-glow {
+            background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(6, 182, 212, 0.7), inset 0 2px 2px rgba(255, 255, 255, 0.5);
+        }
+        .btn-glow:active {
+            transform: translateY(1px);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        @keyframes pulseZone {
+            0% { transform: scale(0.85); opacity: 0; }
+            15% { transform: scale(1.05); opacity: 1; }
+            25% { transform: scale(1); opacity: 1; }
+            85% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+        .zone-banner-anim {
+            animation: pulseZone 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Main HTML5 Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top-Right Audio Control -->
+    <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
+        <button id="muteBtn" aria-label="Toggle Sound" class="glass-panel p-3 rounded-2xl text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer flex items-center justify-center">
+            <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hudOverlay" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-4 sm:p-6">
+        <div class="flex items-start justify-between w-full max-w-4xl mx-auto pr-14">
+            <!-- Current Biome & Progress -->
+            <div class="glass-panel px-4 py-2.5 rounded-2xl flex flex-col gap-1 min-w-[170px] sm:min-w-[210px]">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Zone</span>
+                    <span id="hudZoneRange" class="text-[11px] font-mono-num text-cyan-400">0 - 199</span>
+                </div>
+                <div id="hudZoneName" class="text-sm sm:text-base font-bold text-white tracking-wide truncate">
+                    Midnight Reef
+                </div>
+                <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5 border border-slate-800">
+                    <div id="hudZoneProgress" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Live Center Score -->
+            <div class="flex flex-col items-center">
+                <div id="hudScore" class="font-mono-num text-4xl sm:text-6xl font-extrabold text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.85)]">
+                    0
+                </div>
+                <div id="hudBestBadge" class="text-xs font-semibold text-cyan-300/90 tracking-wider uppercase mt-0.5">
+                    Best: 0
+                </div>
+            </div>
+
+            <!-- Active Player Pill -->
+            <div class="hidden sm:flex glass-panel px-3.5 py-2 rounded-2xl items-center gap-2">
+                <span id="hudPlayerFlag" class="inline-flex items-center justify-center w-6 h-4 rounded-[3px] overflow-hidden shrink-0 border border-white/15"></span>
+                <span id="hudPlayerName" class="text-sm font-semibold text-slate-200 max-w-[110px] truncate">Sharky</span>
+            </div>
+        </div>
+
+        <!-- Ready Prompt -->
+        <div id="readyPrompt" class="self-center mb-16 sm:mb-24 text-center animate-float">
+            <div class="glass-panel px-6 py-3.5 rounded-full border-cyan-400/50 inline-flex items-center gap-3">
+                <span class="w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
+                <span class="text-base sm:text-lg font-bold text-cyan-100 tracking-wide">
+                    Tap, Click, or Press SPACE to Swim!
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zone Unlock Notification Banner -->
+    <div id="zoneUnlockBanner" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none text-center w-11/12 max-w-md">
+        <div class="glass-panel px-6 py-4 rounded-3xl border-2 border-cyan-400/70 shadow-[0_0_35px_rgba(6,182,212,0.5)]">
+            <div class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300 mb-1">New Depth Unlocked</div>
+            <div id="bannerZoneTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide">Bioluminescent Abyss</div>
+            <div id="bannerZoneSub" class="text-xs text-slate-300 mt-1">Current speed & hazards intensified!</div>
+        </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div id="startScreen" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] overflow-y-auto">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 flex flex-col gap-5 my-auto">
+            <!-- Start screen subtitle -->
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-bold tracking-widest uppercase mb-2">
+                    <span>Open Sky Edition</span>
+                    <span>•</span>
+                    <span>Live Scores</span>
+                    <span>•</span>
+                    <span>Cap: 10,000</span>
+                </div>
+                <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-emerald-300 drop-shadow-[0_2px_15px_rgba(6,182,212,0.4)]">
+                    FLY-SHARK
+                </h1>
+                <p class="text-slate-400 text-xs sm:text-sm mt-1">
+                    Soar across open skies & unlock new altitude zones every 200 pts!
+                </p>
+            </div>
+
+            <!-- Player Profile Setup -->
+            <div class="flex flex-col gap-3 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/90">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-cyan-300">Diver Profile (195 Countries)</label>
+                    <span id="charCountBadge" class="text-[11px] font-mono-num text-slate-400">0/12</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <!-- Searchable 195-Country Dropdown with Flag -->
+                    <div class="relative" id="countryDropdownWrapper">
+                        <button type="button" id="countryDropdownBtn" class="w-full sm:w-44 bg-slate-900 border border-slate-700 hover:border-cyan-400 text-white rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-cyan-400 cursor-pointer transition flex items-center justify-between gap-2">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span id="selectedFlagImg" class="inline-flex items-center justify-center w-6 h-4 rounded-[3px] overflow-hidden shrink-0 shadow-sm border border-white/15"></span>
+                                <span id="selectedCountryName" class="truncate">Bangladesh</span>
+                            </span>
+                            <span class="text-slate-400 text-xs shrink-0">▼</span>
+                        </button>
+
+                        <div id="countryDropdownMenu" class="hidden absolute left-0 mt-1.5 w-64 bg-slate-950/95 backdrop-blur-xl border border-cyan-500/40 rounded-2xl shadow-[0_12px_35px_rgba(0,0,0,0.95)] z-50 overflow-hidden">
+                            <div class="p-2 border-b border-slate-800">
+                                <input id="countrySearchInput" type="text" placeholder="Search 195 countries..." class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none" />
+                            </div>
+                            <div id="countryOptionsList" class="max-h-48 overflow-y-auto p-1.5 flex flex-col gap-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Unique Username Input (Max 12 chars) -->
+                    <input id="usernameInput" type="text" maxlength="12" placeholder="Unique name (max 12)..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-500 font-semibold text-base focus:outline-none transition" />
+                </div>
+                <p id="nameErrorMsg" class="hidden text-xs text-rose-400 font-medium"></p>
+            </div>
+
+            <!-- Global Leaderboard Preview -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>🏆</span> Live Global Scores
+                    </span>
+                    <span class="text-[11px] font-mono-num text-cyan-400">MAX: 10,000</span>
+                </div>
+                <div id="startLeaderboardList" class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-2 max-h-44 overflow-y-auto flex flex-col gap-1.5"></div>
+            </div>
+
+            <!-- Start Play Button -->
+            <button id="startPlayBtn" class="btn-glow w-full py-4 rounded-2xl font-extrabold text-lg sm:text-xl tracking-wider uppercase text-slate-950 cursor-pointer flex items-center justify-center gap-2">
+                <span>DIVE IN</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-7 flex flex-col gap-4 my-auto border-rose-500/40">
+            <div class="text-center">
+                <div id="gameOverBadge" class="inline-block px-3 py-1 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs font-bold uppercase tracking-widest mb-1.5">
+                    Reef Collision!
+                </div>
+                <h2 id="gameOverTitle" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                    GAME OVER
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 text-center">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Final Score</div>
+                    <div id="finalScoreVal" class="font-mono-num text-3xl font-extrabold text-cyan-300 mt-0.5">0</div>
+                </div>
+                <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 text-center relative overflow-hidden">
+                    <div id="newRecordTag" class="hidden absolute top-1.5 right-1.5 bg-amber-400 text-slate-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">NEW BEST</div>
+                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Personal Best</div>
+                    <div id="finalBestVal" class="font-mono-num text-3xl font-extrabold text-emerald-400 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/70 border border-slate-800/90 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+                <span class="text-xs text-slate-400 font-semibold">Zone Reached:</span>
+                <span id="finalZoneVal" class="text-sm font-bold text-cyan-300">Midnight Reef</span>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>🏆</span> Live Leaderboard
+                    </span>
+                    <span class="text-[11px] text-slate-400">Top 10</span>
+                </div>
+                <div id="gameOverLeaderboardList" class="bg-slate-950/85 border border-slate-800/90 rounded-2xl p-2 max-h-44 overflow-y-auto flex flex-col gap-1.5"></div>
+            </div>
+
+            <div class="flex gap-3 mt-1">
+                <button id="changeProfileBtn" class="flex-1 py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm uppercase tracking-wider transition cursor-pointer">
+                    Profile
+                </button>
+                <button id="playAgainBtn" class="flex-[2] btn-glow py-3.5 px-5 rounded-2xl font-extrabold text-base uppercase tracking-wider text-slate-950 cursor-pointer flex items-center justify-center gap-2">
+                    <span>SWIM AGAIN</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * FLY-SHARK: Sky & Birds Arcade Game with Live Player Scores
+ * - 195 countries with crisp SVG flags
+ * - Unique username validation (max 12 characters)
+ * - Sky backdrop with sun/moon glow, drifting clouds, distant horizon & flapping birds
+ * - Live score sync across players (real-time BroadcastChannel + cloud/storage sync)
+ */
+
+(function() {
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO ENGINE
+    // =========================================================================
+    const sound = {
+        ctx: null,
+        muted: localStorage.getItem('flyshark_muted') === 'true',
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        },
+
+        toggleMute() {
+            this.muted = !this.muted;
+            localStorage.setItem('flyshark_muted', this.muted ? 'true' : 'false');
+            return this.muted;
+        },
+
+        playSwim() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(360, now + 0.11);
+
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + 0.14);
+        },
+
+        playScore() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const freqs = [587.33, 880];
+            freqs.forEach((f, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, now + idx * 0.06);
+
+                gain.gain.setValueAtTime(0.12, now + idx * 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.22);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now + idx * 0.06);
+                osc.stop(now + idx * 0.06 + 0.24);
+            });
+        },
+
+        playZoneUnlock() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const notes = [440, 554.37, 659.25, 880];
+            notes.forEach((f, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now + idx * 0.075);
+
+                gain.gain.setValueAtTime(0.14, now + idx * 0.075);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.35);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now + idx * 0.075);
+                osc.stop(now + idx * 0.075 + 0.36);
+            });
+        },
+
+        playCrash() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(145, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        }
+    };
+
+    // =========================================================================
+    // 2. SKY BIOME & ALTITUDE PROGRESSION CONFIGURATION (200 PTS / ZONE, MAX 10,000)
+    // =========================================================================
+    const POINTS_PER_ZONE = 200;
+    const MAX_SCORE_CAP = 10000;
+    const MAX_USERNAME_LEN = 12;
+
+    const BIOMES = [
+        {
+            name: "Azure Sky",
+            desc: "Clear sunlit sky & drifting clouds",
+            bgTop: "#0369a1",
+            bgBottom: "#bae6fd",
+            horizonColor: "#38bdf8",
+            cloudColor: "rgba(255, 255, 255, 0.88)",
+            birdColor: "#0f172a",
+            pipePrimary: "#0284c7",
+            pipeSecondary: "#0369a1",
+            accent: "#22d3ee",
+            pipeGlow: "rgba(56, 189, 248, 0.45)",
+            speedMult: 0.85,
+            gapSize: 225
+        },
+        {
+            name: "Golden Dawn",
+            desc: "Warm sunrise clouds & high winds",
+            bgTop: "#7c2d12",
+            bgBottom: "#fed7aa",
+            horizonColor: "#fb923c",
+            cloudColor: "rgba(255, 247, 237, 0.86)",
+            birdColor: "#1e1b4b",
+            pipePrimary: "#ea580c",
+            pipeSecondary: "#9a3412",
+            accent: "#fbbf24",
+            pipeGlow: "rgba(251, 146, 60, 0.45)",
+            speedMult: 0.90,
+            gapSize: 215
+        },
+        {
+            name: "Twilight Violet",
+            desc: "Dusk clouds & evening breeze",
+            bgTop: "#311042",
+            bgBottom: "#e9d5ff",
+            horizonColor: "#a855f7",
+            cloudColor: "rgba(250, 245, 255, 0.84)",
+            birdColor: "#0f172a",
+            pipePrimary: "#7e22ce",
+            pipeSecondary: "#581c87",
+            accent: "#e879f9",
+            pipeGlow: "rgba(192, 132, 252, 0.45)",
+            speedMult: 0.95,
+            gapSize: 205
+        },
+        {
+            name: "Coral Sunset",
+            desc: "Crimson horizon & swift gusts",
+            bgTop: "#4c0519",
+            bgBottom: "#fecdd3",
+            horizonColor: "#f43f5e",
+            cloudColor: "rgba(255, 241, 242, 0.85)",
+            birdColor: "#18181b",
+            pipePrimary: "#e11d48",
+            pipeSecondary: "#9f1239",
+            accent: "#fb7185",
+            pipeGlow: "rgba(251, 113, 133, 0.5)",
+            speedMult: 1.0,
+            gapSize: 198
+        },
+        {
+            name: "Emerald Breeze",
+            desc: "High trade-wind cloud banks",
+            bgTop: "#064e3b",
+            bgBottom: "#a7f3d0",
+            horizonColor: "#10b981",
+            cloudColor: "rgba(236, 253, 245, 0.86)",
+            birdColor: "#042f2e",
+            pipePrimary: "#059669",
+            pipeSecondary: "#065f46",
+            accent: "#34d399",
+            pipeGlow: "rgba(52, 211, 153, 0.45)",
+            speedMult: 1.05,
+            gapSize: 192
+        },
+        {
+            name: "Glacier Stratosphere",
+            desc: "Crisp high-altitude ice clouds",
+            bgTop: "#0c4a6e",
+            bgBottom: "#e0f2fe",
+            horizonColor: "#0ea5e9",
+            cloudColor: "rgba(240, 249, 255, 0.92)",
+            birdColor: "#0f172a",
+            pipePrimary: "#0284c7",
+            pipeSecondary: "#075985",
+            accent: "#7dd3fc",
+            pipeGlow: "rgba(125, 211, 252, 0.5)",
+            speedMult: 1.10,
+            gapSize: 186
+        },
+        {
+            name: "Amber Jetstream",
+            desc: "Fast upper-sky currents",
+            bgTop: "#451a03",
+            bgBottom: "#fef08a",
+            horizonColor: "#eab308",
+            cloudColor: "rgba(254, 252, 232, 0.88)",
+            birdColor: "#1c1917",
+            pipePrimary: "#d97706",
+            pipeSecondary: "#92400e",
+            accent: "#facc15",
+            pipeGlow: "rgba(250, 204, 21, 0.5)",
+            speedMult: 1.15,
+            gapSize: 180
+        },
+        {
+            name: "Celestial Aurora Sky",
+            desc: "Radiant aurora zenith",
+            bgTop: "#090d16",
+            bgBottom: "#67e8f9",
+            horizonColor: "#06b6d4",
+            cloudColor: "rgba(236, 254, 255, 0.86)",
+            birdColor: "#f8fafc",
+            pipePrimary: "#0891b2",
+            pipeSecondary: "#164e63",
+            accent: "#67e8f9",
+            pipeGlow: "rgba(103, 232, 249, 0.55)",
+            speedMult: 1.20,
+            gapSize: 175
+        }
+    ];
+
+    function getBiomeForScore(currentScore) {
+        const clamped = Math.max(0, Math.min(MAX_SCORE_CAP, currentScore));
+        const zoneIndex = Math.floor(clamped / POINTS_PER_ZONE);
+        const template = BIOMES[zoneIndex % BIOMES.length];
+        const cycle = Math.floor(zoneIndex / BIOMES.length);
+        const tierSuffix = cycle > 0 ? ` • Tier ${cycle + 1}` : "";
+        const extraSpeed = Math.min(0.35, cycle * 0.06);
+
+        return {
+            ...template,
+            index: zoneIndex,
+            name: `${template.name}${tierSuffix}`,
+            speedMult: template.speedMult + extraSpeed
+        };
+    }
+
+    // =========================================================================
+    // 3. ALL 195 COUNTRIES (193 UN MEMBER STATES + HOLY SEE + PALESTINE)
+    // =========================================================================
+    const COUNTRIES_195 = [
+        { code: "AF", name: "Afghanistan" },
+        { code: "AL", name: "Albania" },
+        { code: "DZ", name: "Algeria" },
+        { code: "AD", name: "Andorra" },
+        { code: "AO", name: "Angola" },
+        { code: "AG", name: "Antigua and Barbuda" },
+        { code: "AR", name: "Argentina" },
+        { code: "AM", name: "Armenia" },
+        { code: "AU", name: "Australia" },
+        { code: "AT", name: "Austria" },
+        { code: "AZ", name: "Azerbaijan" },
+        { code: "BS", name: "Bahamas" },
+        { code: "BH", name: "Bahrain" },
+        { code: "BD", name: "Bangladesh" },
+        { code: "BB", name: "Barbados" },
+        { code: "BY", name: "Belarus" },
+        { code: "BE", name: "Belgium" },
+        { code: "BZ", name: "Belize" },
+        { code: "BJ", name: "Benin" },
+        { code: "BT", name: "Bhutan" },
+        { code: "BO", name: "Bolivia" },
+        { code: "BA", name: "Bosnia and Herzegovina" },
+        { code: "BW", name: "Botswana" },
+        { code: "BR", name: "Brazil" },
+        { code: "BN", name: "Brunei" },
+        { code: "BG", name: "Bulgaria" },
+        { code: "BF", name: "Burkina Faso" },
+        { code: "BI", name: "Burundi" },
+        { code: "CV", name: "Cabo Verde" },
+        { code: "KH", name: "Cambodia" },
+        { code: "CM", name: "Cameroon" },
+        { code: "CA", name: "Canada" },
+        { code: "CF", name: "Central African Republic" },
+        { code: "TD", name: "Chad" },
+        { code: "CL", name: "Chile" },
+        { code: "CN", name: "China" },
+        { code: "CO", name: "Colombia" },
+        { code: "KM", name: "Comoros" },
+        { code: "CG", name: "Congo" },
+        { code: "CR", name: "Costa Rica" },
+        { code: "CI", name: "Côte d'Ivoire" },
+        { code: "HR", name: "Croatia" },
+        { code: "CU", name: "Cuba" },
+        { code: "CY", name: "Cyprus" },
+        { code: "CZ", name: "Czechia" },
+        { code: "CD", name: "DR Congo" },
+        { code: "DK", name: "Denmark" },
+        { code: "DJ", name: "Djibouti" },
+        { code: "DM", name: "Dominica" },
+        { code: "DO", name: "Dominican Republic" },
+        { code: "EC", name: "Ecuador" },
+        { code: "EG", name: "Egypt" },
+        { code: "SV", name: "El Salvador" },
+        { code: "GQ", name: "Equatorial Guinea" },
+        { code: "ER", name: "Eritrea" },
+        { code: "EE", name: "Estonia" },
+        { code: "SZ", name: "Eswatini" },
+        { code: "ET", name: "Ethiopia" },
+        { code: "FJ", name: "Fiji" },
+        { code: "FI", name: "Finland" },
+        { code: "FR", name: "France" },
+        { code: "GA", name: "Gabon" },
+        { code: "GM", name: "Gambia" },
+        { code: "GE", name: "Georgia" },
+        { code: "DE", name: "Germany" },
+        { code: "GH", name: "Ghana" },
+        { code: "GR", name: "Greece" },
+        { code: "GD", name: "Grenada" },
+        { code: "GT", name: "Guatemala" },
+        { code: "GN", name: "Guinea" },
+        { code: "GW", name: "Guinea-Bissau" },
+        { code: "GY", name: "Guyana" },
+        { code: "HT", name: "Haiti" },
+        { code: "VA", name: "Holy See" },
+        { code: "HN", name: "Honduras" },
+        { code: "HU", name: "Hungary" },
+        { code: "IS", name: "Iceland" },
+        { code: "IN", name: "India" },
+        { code: "ID", name: "Indonesia" },
+        { code: "IR", name: "Iran" },
+        { code: "IQ", name: "Iraq" },
+        { code: "IE", name: "Ireland" },
+        { code: "IL", name: "Israel" },
+        { code: "IT", name: "Italy" },
+        { code: "JM", name: "Jamaica" },
+        { code: "JP", name: "Japan" },
+        { code: "JO", name: "Jordan" },
+        { code: "KZ", name: "Kazakhstan" },
+        { code: "KE", name: "Kenya" },
+        { code: "KI", name: "Kiribati" },
+        { code: "KW", name: "Kuwait" },
+        { code: "KG", name: "Kyrgyzstan" },
+        { code: "LA", name: "Laos" },
+        { code: "LV", name: "Latvia" },
+        { code: "LB", name: "Lebanon" },
+        { code: "LS", name: "Lesotho" },
+        { code: "LR", name: "Liberia" },
+        { code: "LY", name: "Libya" },
+        { code: "LI", name: "Liechtenstein" },
+        { code: "LT", name: "Lithuania" },
+        { code: "LU", name: "Luxembourg" },
+        { code: "MG", name: "Madagascar" },
+        { code: "MW", name: "Malawi" },
+        { code: "MY", name: "Malaysia" },
+        { code: "MV", name: "Maldives" },
+        { code: "ML", name: "Mali" },
+        { code: "MT", name: "Malta" },
+        { code: "MH", name: "Marshall Islands" },
+        { code: "MR", name: "Mauritania" },
+        { code: "MU", name: "Mauritius" },
+        { code: "MX", name: "Mexico" },
+        { code: "FM", name: "Micronesia" },
+        { code: "MD", name: "Moldova" },
+        { code: "MC", name: "Monaco" },
+        { code: "MN", name: "Mongolia" },
+        { code: "ME", name: "Montenegro" },
+        { code: "MA", name: "Morocco" },
+        { code: "MZ", name: "Mozambique" },
+        { code: "MM", name: "Myanmar" },
+        { code: "NA", name: "Namibia" },
+        { code: "NR", name: "Nauru" },
+        { code: "NP", name: "Nepal" },
+        { code: "NL", name: "Netherlands" },
+        { code: "NZ", name: "New Zealand" },
+        { code: "NI", name: "Nicaragua" },
+        { code: "NE", name: "Niger" },
+        { code: "NG", name: "Nigeria" },
+        { code: "KP", name: "North Korea" },
+        { code: "MK", name: "North Macedonia" },
+        { code: "NO", name: "Norway" },
+        { code: "OM", name: "Oman" },
+        { code: "PK", name: "Pakistan" },
+        { code: "PW", name: "Palau" },
+        { code: "PS", name: "Palestine" },
+        { code: "PA", name: "Panama" },
+        { code: "PG", name: "Papua New Guinea" },
+        { code: "PY", name: "Paraguay" },
+        { code: "PE", name: "Peru" },
+        { code: "PH", name: "Philippines" },
+        { code: "PL", name: "Poland" },
+        { code: "PT", name: "Portugal" },
+        { code: "QA", name: "Qatar" },
+        { code: "RO", name: "Romania" },
+        { code: "RU", name: "Russia" },
+        { code: "RW", name: "Rwanda" },
+        { code: "KN", name: "Saint Kitts and Nevis" },
+        { code: "LC", name: "Saint Lucia" },
+        { code: "VC", name: "Saint Vincent & Grenadines" },
+        { code: "WS", name: "Samoa" },
+        { code: "SM", name: "San Marino" },
+        { code: "ST", name: "São Tomé and Príncipe" },
+        { code: "SA", name: "Saudi Arabia" },
+        { code: "SN", name: "Senegal" },
+        { code: "RS", name: "Serbia" },
+        { code: "SC", name: "Seychelles" },
+        { code: "SL", name: "Sierra Leone" },
+        { code: "SG", name: "Singapore" },
+        { code: "SK", name: "Slovakia" },
+        { code: "SI", name: "Slovenia" },
+        { code: "SB", name: "Solomon Islands" },
+        { code: "SO", name: "Somalia" },
+        { code: "ZA", name: "South Africa" },
+        { code: "KR", name: "South Korea" },
+        { code: "SS", name: "South Sudan" },
+        { code: "ES", name: "Spain" },
+        { code: "LK", name: "Sri Lanka" },
+        { code: "SD", name: "Sudan" },
+        { code: "SR", name: "Suriname" },
+        { code: "SE", name: "Sweden" },
+        { code: "CH", name: "Switzerland" },
+        { code: "SY", name: "Syria" },
+        { code: "TJ", name: "Tajikistan" },
+        { code: "TZ", name: "Tanzania" },
+        { code: "TH", name: "Thailand" },
+        { code: "TL", name: "Timor-Leste" },
+        { code: "TG", name: "Togo" },
+        { code: "TO", name: "Tonga" },
+        { code: "TT", name: "Trinidad and Tobago" },
+        { code: "TN", name: "Tunisia" },
+        { code: "TR", name: "Turkey" },
+        { code: "TM", name: "Turkmenistan" },
+        { code: "TV", name: "Tuvalu" },
+        { code: "UG", name: "Uganda" },
+        { code: "UA", name: "Ukraine" },
+        { code: "AE", name: "United Arab Emirates" },
+        { code: "GB", name: "United Kingdom" },
+        { code: "US", name: "United States" },
+        { code: "UY", name: "Uruguay" },
+        { code: "UZ", name: "Uzbekistan" },
+        { code: "VU", name: "Vanuatu" },
+        { code: "VE", name: "Venezuela" },
+        { code: "VN", name: "Vietnam" },
+        { code: "YE", name: "Yemen" },
+        { code: "ZM", name: "Zambia" },
+        { code: "ZW", name: "Zimbabwe" }
+    ];
+
+    function getFlagSVG(code) {
+        const c = (code || "BD").toUpperCase();
+        const wrap = (inner) => `<svg viewBox="0 0 30 20" width="100%" height="100%" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+        const hStripes = (colors) => colors.map((col, i) => `<rect x="0" y="${(20 / colors.length) * i}" width="30" height="${20 / colors.length + 0.25}" fill="${col}"/>`).join('');
+        const vStripes = (colors) => colors.map((col, i) => `<rect x="${(30 / colors.length) * i}" y="0" width="${30 / colors.length + 0.25}" height="20" fill="${col}"/>`).join('');
+        const nordicCross = (bg, out, inn) => `<rect width="30" height="20" fill="${bg}"/><rect x="8" y="0" width="4" height="20" fill="${out}"/><rect x="0" y="8" width="30" height="4" fill="${out}"/><rect x="9" y="0" width="2" height="20" fill="${inn}"/><rect x="0" y="9" width="30" height="2" fill="${inn}"/>`;
+        const unionJack = `<rect width="30" height="20" fill="#012169"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#fff" stroke-width="3.2"/><path d="M0,0 L30,20 M30,0 L0,20" stroke="#C8102E" stroke-width="1.6"/><rect x="12.5" y="0" width="5" height="20" fill="#fff"/><rect x="0" y="7.5" width="30" height="5" fill="#fff"/><rect x="13.5" y="0" width="3" height="20" fill="#C8102E"/><rect x="0" y="8.5" width="30" height="3" fill="#C8102E"/>`;
+        const cantonUJ = (bg, stars) => `<rect width="30" height="20" fill="${bg}"/><g transform="scale(0.5)">${unionJack}</g>${stars}`;
+
+        switch (c) {
+            case "BD": return wrap(`<rect width="30" height="20" fill="#006a4e"/><circle cx="13.5" cy="10" r="6" fill="#f42a41"/>`);
+            case "US": return wrap(`${hStripes(["#B22234","#fff","#B22234","#fff","#B22234","#fff","#B22234","#fff","#B22234","#fff","#B22234","#fff","#B22234"])}<rect width="13" height="10.8" fill="#3C3B6E"/><circle cx="3" cy="2.5" r="0.7" fill="#fff"/><circle cx="6.5" cy="2.5" r="0.7" fill="#fff"/><circle cx="10" cy="2.5" r="0.7" fill="#fff"/><circle cx="4.8" cy="5.4" r="0.7" fill="#fff"/><circle cx="8.2" cy="5.4" r="0.7" fill="#fff"/><circle cx="3" cy="8.2" r="0.7" fill="#fff"/><circle cx="6.5" cy="8.2" r="0.7" fill="#fff"/><circle cx="10" cy="8.2" r="0.7" fill="#fff"/>`);
+            case "GB": return wrap(unionJack);
+            case "IN": return wrap(`${hStripes(["#FF9933","#FFFFFF","#138808"])}<circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width="0.7"/><circle cx="15" cy="10" r="0.7" fill="#000080"/>`);
+            case "JP": return wrap(`<rect width="30" height="20" fill="#ffffff"/><circle cx="15" cy="10" r="5.5" fill="#bc002d"/>`);
+            case "BR": return wrap(`<rect width="30" height="20" fill="#009c3b"/><polygon points="15,2.5 27,10 15,17.5 3,10" fill="#ffdf00"/><circle cx="15" cy="10" r="4.2" fill="#002776"/><path d="M11,9.5 Q15,7.8 19,10.8" stroke="#fff" stroke-width="0.9" fill="none"/>`);
+            case "CA": return wrap(`<rect width="30" height="20" fill="#D80621"/><rect x="7.5" y="0" width="15" height="20" fill="#fff"/><polygon points="15,4 16.5,8 20,7.5 17.5,10.5 19,13.5 15.6,12.5 15.6,16 14.4,16 14.4,12.5 11,13.5 12.5,10.5 10,7.5 13.5,8" fill="#D80621"/>`);
+            case "DE": return wrap(hStripes(["#000000","#DD0000","#FFCE00"]));
+            case "AU": return wrap(cantonUJ("#00008B", `<circle cx="7.5" cy="15" r="1.4" fill="#fff"/><circle cx="22" cy="5" r="0.9" fill="#fff"/><circle cx="25" cy="9" r="0.9" fill="#fff"/><circle cx="20" cy="10" r="0.9" fill="#fff"/><circle cx="22.5" cy="15.5" r="1.1" fill="#fff"/>`));
+            case "NZ": return wrap(cantonUJ("#00247D", `<circle cx="22" cy="5.5" r="1.1" fill="#CC142B"/><circle cx="25" cy="9.5" r="1.1" fill="#CC142B"/><circle cx="19.5" cy="10" r="1.1" fill="#CC142B"/><circle cx="22" cy="15" r="1.2" fill="#CC142B"/>`));
+            case "KR": return wrap(`<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="4.8" fill="#CD2E3A"/><path d="M10.2,10 A4.8,4.8 0 0,0 19.8,10 A2.4,2.4 0 0,0 15,10 A2.4,2.4 0 0,1 10.2,10 Z" fill="#0047A0"/><line x1="6" y1="4" x2="9" y2="6.5" stroke="#000" stroke-width="1.4"/><line x1="21" y1="6.5" x2="24" y2="4" stroke="#000" stroke-width="1.4"/><line x1="6" y1="16" x2="9" y2="13.5" stroke="#000" stroke-width="1.4"/><line x1="21" y1="13.5" x2="24" y2="16" stroke="#000" stroke-width="1.4"/>`);
+            case "FR": return wrap(vStripes(["#0055A4","#FFFFFF","#EF4135"]));
+            case "IT": return wrap(vStripes(["#009246","#FFFFFF","#CE2B37"]));
+            case "IE": return wrap(vStripes(["#169B62","#FFFFFF","#FF883E"]));
+            case "NG": return wrap(vStripes(["#008751","#FFFFFF","#008751"]));
+            case "PE": return wrap(vStripes(["#D91023","#FFFFFF","#D91023"]));
+            case "BE": return wrap(vStripes(["#000000","#FDDA24","#EF3340"]));
+            case "RO": return wrap(vStripes(["#002B7F","#FCD116","#CE1126"]));
+            case "TD": return wrap(vStripes(["#002664","#FECB00","#C60C30"]));
+            case "GN": return wrap(vStripes(["#CE1126","#FCD116","#009460"]));
+            case "ML": return wrap(vStripes(["#14B53A","#FCD116","#CE1126"]));
+            case "CI": return wrap(vStripes(["#F77F00","#FFFFFF","#009E60"]));
+            case "SE": return wrap(nordicCross("#006AA7","#FECC00","#FECC00"));
+            case "NO": return wrap(nordicCross("#BA0C2F","#FFFFFF","#00205B"));
+            case "DK": return wrap(nordicCross("#C8102E","#FFFFFF","#FFFFFF"));
+            case "FI": return wrap(nordicCross("#FFFFFF","#003580","#003580"));
+            case "IS": return wrap(nordicCross("#02529C","#FFFFFF","#DC1E35"));
+            case "UA": return wrap(hStripes(["#0057B7","#FFD700"]));
+            case "MC": case "ID": case "SG": return wrap(hStripes(["#DC143C","#FFFFFF"]));
+            case "PL": return wrap(hStripes(["#FFFFFF","#DC143C"]));
+            case "NL": case "LU": return wrap(hStripes(["#AE1C28","#FFFFFF","#21468B"]));
+            case "RU": return wrap(hStripes(["#FFFFFF","#0039A6","#D52B1E"]));
+            case "TH": return wrap(hStripes(["#ED1C24","#FFFFFF","#241D4F","#FFFFFF","#ED1C24"]));
+            case "AR": return wrap(`${hStripes(["#74ACDF","#FFFFFF","#74ACDF"])}<circle cx="15" cy="10" r="2.2" fill="#F6B40E"/>`);
+            case "CO": case "EC": case "VE": return wrap(`${hStripes(["#FFDD00","#003893","#CE1126"])}${c==="VE"?'<circle cx="15" cy="11" r="2" fill="#fff"/>':''}`);
+            case "EG": case "IQ": case "SY": case "YE": return wrap(`${hStripes(["#CE1126","#FFFFFF","#000000"])}${c==="EG"?'<circle cx="15" cy="10" r="2.1" fill="#C09300"/>':''}`);
+            case "AT": case "LV": case "LB": return wrap(`${hStripes(["#ED2939","#FFFFFF","#ED2939"])}${c==="LB"?'<polygon points="15,6 12,14 18,14" fill="#00A651"/>':''}`);
+            case "BO": case "GH": case "ET": return wrap(`${hStripes(["#D52B1E","#FCD116","#007934"])}${c==="GH"||c==="ET"?'<circle cx="15" cy="10" r="2.5" fill="#0038A8"/>':''}`);
+            case "HU": case "BG": return wrap(hStripes([c==="HU"?"#CD2A3E":"#FFFFFF","#FFFFFF","#436F4D"]));
+            case "ES": return wrap(`${hStripes(["#AA151B","#F1BF00","#AA151B"])}<rect x="7" y="7" width="4" height="6" rx="1" fill="#AA151B"/>`);
+            case "PT": return wrap(`<rect width="11" height="20" fill="#006600"/><rect x="11" width="19" height="20" fill="#FF0000"/><circle cx="11" cy="10" r="3.6" fill="#FFCC00" stroke="#000" stroke-width="0.6"/>`);
+            case "CH": return wrap(`<rect width="30" height="20" fill="#DA291C"/><rect x="13" y="4.5" width="4" height="11" fill="#fff"/><rect x="9.5" y="8" width="11" height="4" fill="#fff"/>`);
+            case "GR": return wrap(`${hStripes(["#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF","#FFFFFF","#0D5EAF"])}<rect width="11" height="11.1" fill="#0D5EAF"/><rect x="4.5" width="2" height="11.1" fill="#fff"/><rect y="4.5" width="11" height="2" fill="#fff"/>`);
+            case "TR": case "TN": return wrap(`<rect width="30" height="20" fill="${c==="TR"?"#E30A17":"#E70013"}"/><circle cx="12.5" cy="10" r="4.5" fill="#fff"/><circle cx="13.8" cy="10" r="3.6" fill="${c==="TR"?"#E30A17":"#E70013"}"/><circle cx="17.5" cy="10" r="1.6" fill="#fff"/>`);
+            case "PK": case "AZ": return wrap(`<rect width="8" height="20" fill="${c==="PK"?"#01411C":"#0092BC"}"/><rect x="8" width="22" height="20" fill="${c==="PK"?"#01411C":"#DC241F"}"/><circle cx="17.5" cy="10" r="4.2" fill="#fff"/><circle cx="18.8" cy="9.2" r="3.4" fill="${c==="PK"?"#01411C":"#DC241F"}"/><circle cx="21.2" cy="8.5" r="1.4" fill="#fff"/>`);
+            case "CN": case "VN": return wrap(`<rect width="30" height="20" fill="#DA291C"/><polygon points="15,5 16.6,9.5 21,9.5 17.4,12.2 18.8,16.5 15,13.8 11.2,16.5 12.6,12.2 9,9.5 13.4,9.5" fill="#FFDE00"/>`);
+            case "MY": return wrap(`${hStripes(["#CC0001","#fff","#CC0001","#fff","#CC0001","#fff","#CC0001","#fff","#CC0001","#fff","#CC0001","#fff","#CC0001","#fff"])}<rect width="15" height="11.4" fill="#010066"/><circle cx="7.5" cy="5.7" r="3.5" fill="#FFCC00"/><circle cx="8.7" cy="5.7" r="2.8" fill="#010066"/>`);
+            case "PH": return wrap(`<rect width="30" height="10" fill="#0038A8"/><rect y="10" width="30" height="10" fill="#CE1126"/><polygon points="0,0 14,10 0,20" fill="#FFFFFF"/><circle cx="5.5" cy="10" r="2.2" fill="#FCD116"/>`);
+            case "SA": return wrap(`<rect width="30" height="20" fill="#006C35"/><rect x="7" y="13.5" width="16" height="1.5" rx="0.7" fill="#fff"/><circle cx="22.5" cy="14.2" r="1.6" fill="#fff"/>`);
+            case "AE": case "KW": case "JO": case "PS": case "SD": return wrap(
+                c === "AE"
+                    ? `<rect width="8" height="20" fill="#FF0000"/>${hStripes(["#00732F","#FFFFFF","#000000"]).replace(/width="30"/g,'x="8" width="22"')}`
+                    : c === "KW"
+                    ? `${hStripes(["#007A3D","#FFFFFF","#CE1126"])}<polygon points="0,0 9,6.5 9,13.5 0,20" fill="#000000"/>`
+                    : `${hStripes(["#000000","#FFFFFF","#007A3D"])}<polygon points="0,0 10,10 0,20" fill="#CE1126"/>`
+            );
+            case "QA": return wrap(`<rect width="30" height="20" fill="#8D1B3D"/><rect width="9" height="20" fill="#FFFFFF"/><polygon points="9,0 11.2,1.1 9,2.2 11.2,3.3 9,4.4 11.2,5.5 9,6.6 11.2,7.7 9,8.8 11.2,10 9,11.2 11.2,12.3 9,13.4 11.2,14.5 9,15.6 11.2,16.7 9,17.8 11.2,18.9 9,20" fill="#FFFFFF"/>`);
+            case "BH": return wrap(`<rect width="30" height="20" fill="#CE1126"/><rect width="8" height="20" fill="#FFFFFF"/><polygon points="8,0 11,2 8,4 11,6 8,8 11,10 8,12 11,14 8,16 11,18 8,20" fill="#FFFFFF"/>`);
+            case "MA": return wrap(`<rect width="30" height="20" fill="#C1272D"/><polygon points="15,5.5 16.5,10 12.2,7.3 17.8,7.3 13.5,10" fill="none" stroke="#006233" stroke-width="1.1"/>`);
+            case "ZA": return wrap(`<rect width="30" height="7" fill="#E03C31"/><rect y="13" width="30" height="7" fill="#001489"/><rect y="7" width="30" height="6" fill="#FFFFFF"/><polygon points="0,2 11,10 0,18" fill="#007749"/><polygon points="0,4 8,10 0,16" fill="#FFB81C"/><polygon points="0,5.5 5.8,10 0,14.5" fill="#000000"/>`);
+            case "MX": return wrap(`${vStripes(["#006847","#FFFFFF","#CE1126"])}<circle cx="15" cy="10" r="2.7" fill="#8B5A2B" stroke="#006847" stroke-width="0.7"/>`);
+            case "CL": return wrap(`<rect y="10" width="30" height="10" fill="#D52B1E"/><rect width="19" height="10" fill="#FFFFFF"/><rect width="10" height="10" fill="#0039A6"/><circle cx="5" cy="5" r="2.2" fill="#FFFFFF"/>`);
+            case "CU": return wrap(`${hStripes(["#002A8F","#FFFFFF","#002A8F","#FFFFFF","#002A8F"])}<polygon points="0,0 13,10 0,20" fill="#CF142B"/><circle cx="4.5" cy="10" r="2.1" fill="#FFFFFF"/>`);
+            case "CZ": return wrap(`${hStripes(["#FFFFFF","#D7141A"])}<polygon points="0,0 14,10 0,20" fill="#11457E"/>`);
+            case "BS": return wrap(`${hStripes(["#00778B","#FFC72C","#00778B"])}<polygon points="0,0 12,10 0,20" fill="#000000"/>`);
+            case "JM": return wrap(`<rect width="30" height="20" fill="#009B3A"/><polygon points="0,0 30,20 30,0 0,20" fill="none" stroke="#FED100" stroke-width="3.2"/><polygon points="0,0 15,10 0,20" fill="#000000"/><polygon points="30,0 15,10 30,20" fill="#000000"/>`);
+            case "NP": return wrap(`<rect width="30" height="20" fill="#0f172a"/><polygon points="5,1 21,9.5 11,9.5 22,19 5,19" fill="#DC143C" stroke="#003893" stroke-width="1.3"/><circle cx="10.5" cy="14.5" r="2" fill="#fff"/>`);
+            default: {
+                let hash = 0;
+                for (let i = 0; i < c.length; i++) hash = (hash * 31 + c.charCodeAt(i)) >>> 0;
+                const palette = ["#0284c7","#059669","#dc2626","#d97706","#7c3aed","#db2777","#0d9488","#2563eb"];
+                const c1 = palette[hash % palette.length];
+                const c2 = palette[(hash >> 3) % palette.length] === c1 ? "#f8fafc" : palette[(hash >> 3) % palette.length];
+                const c3 = "#facc15";
+                const mode = hash % 3;
+                const body = mode === 0 ? hStripes([c1, c2, c1]) : mode === 1 ? vStripes([c1, c2, c1]) : `<rect width="30" height="20" fill="${c1}"/><rect x="10" width="10" height="20" fill="${c2}"/>`;
+                return wrap(`${body}<circle cx="15" cy="10" r="3.4" fill="${c3}" stroke="#0f172a" stroke-width="0.6"/>`);
+            }
+        }
+    }
+
+    const STORAGE_KEYS = {
+        PROFILE: 'flyshark_profile_v2',
+        LEADERBOARD: 'flyshark_live_leaderboard_v2'
+    };
+
+    // No pre-seeded fake/demo scores: only real players who join/play appear
+    const DEFAULT_LEADERBOARD = [];
+
+    // Live cross-tab & real-time cloud/storage sync channel
+    const liveChannel = (typeof BroadcastChannel !== 'undefined')
+        ? new BroadcastChannel('flyshark_live_scores_v2')
+        : null;
+
+    // Cloud Firestore live leaderboard support when hosted with Firebase config
+    let cloudDb = null;
+    let cloudCollectionRef = null;
+    let cloudAppId = 'fly-shark-live';
+    let cloudReady = false;
+
+    async function initCloudLiveLeaderboard() {
+        try {
+            if (typeof window.__firebase_config === 'undefined' || !window.__firebase_config) return;
+            const cfg = typeof window.__firebase_config === 'string'
+                ? JSON.parse(window.__firebase_config)
+                : window.__firebase_config;
+            if (!cfg || !cfg.apiKey) return;
+
+            cloudAppId = typeof window.__app_id !== 'undefined' && window.__app_id
+                ? String(window.__app_id)
+                : 'fly-shark-live';
+
+            const [{ initializeApp }, { getAuth, signInAnonymously, signInWithCustomToken }, { getFirestore, collection, doc, setDoc, onSnapshot }] = await Promise.all([
+                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+            ]);
+
+            const app = initializeApp(cfg);
+            const auth = getAuth(app);
+            if (typeof window.__initial_auth_token !== 'undefined' && window.__initial_auth_token) {
+                await signInWithCustomToken(auth, window.__initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+
+            cloudDb = getFirestore(app);
+            cloudCollectionRef = collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'live_scores');
+            cloudReady = true;
+
+            onSnapshot(cloudCollectionRef, (snapshot) => {
+                const remoteEntries = [];
+                snapshot.forEach((d) => {
+                    const data = d.data() || {};
+                    const cleanName = normalizeUsername(data.name);
+                    if (!cleanName) return;
+                    remoteEntries.push({
+                        name: cleanName,
+                        country: COUNTRIES_195.some(c => c.code === data.country) ? data.country : "BD",
+                        score: Math.min(MAX_SCORE_CAP, Math.max(0, Number(data.score) || 0)),
+                        updatedAt: Number(data.updatedAt) || 0
+                    });
+                });
+
+                // Merge with any active local/broadcast entries by taking max score per player
+                const mergedMap = new Map();
+                for (const item of [...leaderboard, ...remoteEntries]) {
+                    const key = item.name.toLowerCase();
+                    const prev = mergedMap.get(key);
+                    if (!prev || item.score > prev.score || item.updatedAt > (prev.updatedAt || 0)) {
+                        mergedMap.set(key, {
+                            name: item.name,
+                            country: item.country,
+                            score: prev ? Math.max(prev.score, item.score) : item.score,
+                            updatedAt: Math.max(prev?.updatedAt || 0, item.updatedAt || 0)
+                        });
+                    }
+                }
+                leaderboard = Array.from(mergedMap.values())
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 25);
+                saveLeaderboard(leaderboard);
+                refreshAllLeaderboards();
+            }, (err) => {
+                console.warn("Live score listener fallback:", err);
+            });
+
+            // Publish current real player immediately
+            pushPlayerToCloud(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
+        } catch (e) {
+            cloudReady = false;
+        }
+    }
+
+    function sanitizeDocId(name) {
+        return encodeURIComponent(normalizeUsername(name).toLowerCase()) || 'player';
+    }
+
+    async function pushPlayerToCloud(name, country, scoreVal, isPlaying = false) {
+        if (!cloudReady || !cloudDb || !cloudCollectionRef) return;
+        const cleanName = normalizeUsername(name);
+        if (!cleanName) return;
+        try {
+            const docRef = doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'live_scores', sanitizeDocId(cleanName));
+            await setDoc(docRef, {
+                name: cleanName,
+                country: country || "BD",
+                score: Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(scoreVal || 0))),
+                isPlaying: Boolean(isPlaying),
+                updatedAt: Date.now()
+            }, { merge: true });
+        } catch (e) {}
+    }
+
+    function loadProfile() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                const validCountry = COUNTRIES_195.some(c => c.code === parsed.country) ? parsed.country : "BD";
+                const rawName = normalizeUsername(parsed.name);
+                const cleanName = rawName || `Player_${Math.floor(100 + Math.random() * 899)}`;
+                return {
+                    name: cleanName,
+                    country: validCountry,
+                    bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, Number(parsed.bestScore) || 0))
+                };
+            }
+        } catch (e) {}
+        return {
+            name: `Player_${Math.floor(100 + Math.random() * 899)}`,
+            country: "BD",
+            bestScore: 0
+        };
+    }
+
+    function saveProfile(profile) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify({
+                name: profile.name.slice(0, MAX_USERNAME_LEN),
+                country: profile.country,
+                bestScore: Math.min(MAX_SCORE_CAP, Math.max(0, profile.bestScore))
+            }));
+        } catch (e) {}
+    }
+
+    function normalizeUsername(name) {
+        return String(name || "").trim().replace(/\s+/g, " ").slice(0, MAX_USERNAME_LEN);
+    }
+
+    function isUsernameTaken(candidateName, leaderboardList, currentActiveName = "") {
+        const target = normalizeUsername(candidateName).toLowerCase();
+        if (!target) return false;
+        const activeLower = normalizeUsername(currentActiveName).toLowerCase();
+        return leaderboardList.some(entry => {
+            const entryLower = normalizeUsername(entry.name).toLowerCase();
+            return entryLower === target && entryLower !== activeLower;
+        });
+    }
+
+    function loadLeaderboard() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.LEADERBOARD);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed
+                        .map(item => ({
+                            name: normalizeUsername(item.name),
+                            country: COUNTRIES_195.some(c => c.code === item.country) ? item.country : "BD",
+                            score: Math.min(MAX_SCORE_CAP, Math.max(0, Number(item.score) || 0)),
+                            updatedAt: Number(item.updatedAt) || 0
+                        }))
+                        .filter(item => item.name.length > 0)
+                        .sort((a, b) => b.score - a.score)
+                        .slice(0, 25);
+                }
+            }
+        } catch (e) {}
+        return [];
+    }
+
+    function saveLeaderboard(list) {
+        try {
+            localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list.slice(0, 25)));
+        } catch (e) {}
+    }
+
+    let leaderboard = loadLeaderboard();
+    let playerProfile = loadProfile();
+    saveProfile(playerProfile);
+
+    if (isUsernameTaken(playerProfile.name, leaderboard, "")) {
+        playerProfile.name = `Shark_${Math.floor(100 + Math.random() * 899)}`;
+        saveProfile(playerProfile);
+    }
+
+    function upsertLeaderboardEntry(name, country, incomingScore, allowLower = false) {
+        const cleanName = normalizeUsername(name);
+        if (!cleanName) return;
+        const cappedScore = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(incomingScore)));
+        const existingIdx = leaderboard.findIndex(e => e.name.toLowerCase() === cleanName.toLowerCase());
+        const nowTs = Date.now();
+
+        if (existingIdx >= 0) {
+            leaderboard[existingIdx].country = country;
+            leaderboard[existingIdx].updatedAt = nowTs;
+            if (allowLower || cappedScore > leaderboard[existingIdx].score) {
+                leaderboard[existingIdx].score = cappedScore;
+            }
+        } else {
+            leaderboard.push({ name: cleanName, country, score: cappedScore, updatedAt: nowTs });
+        }
+
+        leaderboard.sort((a, b) => b.score - a.score);
+        leaderboard = leaderboard.slice(0, 25);
+        saveLeaderboard(leaderboard);
+    }
+
+    // Register only the active real player on load (zero fake/demo scores)
+    (function syncInitialProfileToBoard() {
+        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, playerProfile.bestScore, false);
+        initCloudLiveLeaderboard();
+    })();
+
+    function broadcastLiveScore(name, country, liveScore, isFinal = false) {
+        const cleanName = normalizeUsername(name);
+        if (!cleanName) return;
+        const capped = Math.min(MAX_SCORE_CAP, Math.max(0, Math.floor(liveScore)));
+        const payload = {
+            type: 'LIVE_SCORE_UPDATE',
+            name: cleanName,
+            country,
+            score: capped,
+            isFinal,
+            ts: Date.now()
+        };
+        if (liveChannel) {
+            try { liveChannel.postMessage(payload); } catch (e) {}
+        }
+        pushPlayerToCloud(cleanName, country, capped, !isFinal);
+    }
+
+    function submitScoreToLeaderboard(name, country, newScore) {
+        upsertLeaderboardEntry(name, country, newScore, false);
+        refreshAllLeaderboards();
+        broadcastLiveScore(name, country, newScore, true);
+    }
+
+    if (liveChannel) {
+        liveChannel.onmessage = (event) => {
+            const data = event && event.data;
+            if (!data || data.type !== 'LIVE_SCORE_UPDATE') return;
+            upsertLeaderboardEntry(data.name, data.country, data.score, false);
+            refreshAllLeaderboards();
+        };
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEYS.LEADERBOARD) {
+            leaderboard = loadLeaderboard();
+            refreshAllLeaderboards();
+        }
+    });
+
+    // =========================================================================
+    // 4. DOM REFERENCES & UI RENDERING
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudOverlay = document.getElementById('hudOverlay');
+    const hudScore = document.getElementById('hudScore');
+    const hudBestBadge = document.getElementById('hudBestBadge');
+    const hudZoneName = document.getElementById('hudZoneName');
+    const hudZoneRange = document.getElementById('hudZoneRange');
+    const hudZoneProgress = document.getElementById('hudZoneProgress');
+    const hudPlayerFlag = document.getElementById('hudPlayerFlag');
+    const hudPlayerName = document.getElementById('hudPlayerName');
+    const readyPrompt = document.getElementById('readyPrompt');
+
+    const zoneUnlockBanner = document.getElementById('zoneUnlockBanner');
+    const bannerZoneTitle = document.getElementById('bannerZoneTitle');
+    const bannerZoneSub = document.getElementById('bannerZoneSub');
+
+    const startScreen = document.getElementById('startScreen');
+    const countryDropdownBtn = document.getElementById('countryDropdownBtn');
+    const countryDropdownMenu = document.getElementById('countryDropdownMenu');
+    const countrySearchInput = document.getElementById('countrySearchInput');
+    const countryOptionsList = document.getElementById('countryOptionsList');
+    const selectedFlagImg = document.getElementById('selectedFlagImg');
+    const selectedCountryName = document.getElementById('selectedCountryName');
+    const usernameInput = document.getElementById('usernameInput');
+    const charCountBadge = document.getElementById('charCountBadge');
+    const nameErrorMsg = document.getElementById('nameErrorMsg');
+    const startLeaderboardList = document.getElementById('startLeaderboardList');
+    const startPlayBtn = document.getElementById('startPlayBtn');
+
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const gameOverBadge = document.getElementById('gameOverBadge');
+    const gameOverTitle = document.getElementById('gameOverTitle');
+    const finalScoreVal = document.getElementById('finalScoreVal');
+    const finalBestVal = document.getElementById('finalBestVal');
+    const finalZoneVal = document.getElementById('finalZoneVal');
+    const newRecordTag = document.getElementById('newRecordTag');
+    const gameOverLeaderboardList = document.getElementById('gameOverLeaderboardList');
+    const changeProfileBtn = document.getElementById('changeProfileBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    const muteBtn = document.getElementById('muteBtn');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+
+    let selectedCountryCode = playerProfile.country;
+
+    function updateCharCountBadge() {
+        const len = usernameInput.value.length;
+        charCountBadge.textContent = `${len}/${MAX_USERNAME_LEN}`;
+        charCountBadge.classList.toggle('text-amber-400', len >= MAX_USERNAME_LEN);
+        charCountBadge.classList.toggle('text-slate-400', len < MAX_USERNAME_LEN);
+    }
+
+    function getCountryByCode(code) {
+        return COUNTRIES_195.find(c => c.code === code) || COUNTRIES_195.find(c => c.code === "BD") || COUNTRIES_195[0];
+    }
+
+    function setSelectedCountry(code) {
+        const cObj = getCountryByCode(code);
+        selectedCountryCode = cObj.code;
+        selectedFlagImg.innerHTML = getFlagSVG(cObj.code);
+        selectedCountryName.textContent = cObj.name;
+    }
+
+    function renderCountryOptions(filterText = "") {
+        const q = filterText.trim().toLowerCase();
+        const filtered = COUNTRIES_195.filter(c =>
+            c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+            countryOptionsList.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">No country found</div>`;
+            return;
+        }
+
+        countryOptionsList.innerHTML = filtered.map(c => {
+            const isSelected = c.code === selectedCountryCode;
+            return `
+                <button type="button" data-code="${c.code}" class="country-option w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50'
+                        : 'text-slate-200 hover:bg-slate-800/90 border border-transparent'
+                }">
+                    <span class="inline-flex items-center justify-center w-6 h-4 rounded-[3px] overflow-hidden shrink-0 border border-white/15">
+                        ${getFlagSVG(c.code)}
+                    </span>
+                    <span class="flex-1 truncate">${escapeHtml(c.name)}</span>
+                    <span class="text-[10px] font-mono-num text-slate-400">${c.code}</span>
+                </button>
+            `;
+        }).join('');
+
+        countryOptionsList.querySelectorAll('.country-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setSelectedCountry(btn.getAttribute('data-code'));
+                countryDropdownMenu.classList.add('hidden');
+                countrySearchInput.value = '';
+                renderCountryOptions('');
+            });
+        });
+    }
+
+    function openCountryDropdown() {
+        countryDropdownMenu.classList.remove('hidden');
+        renderCountryOptions(countrySearchInput.value);
+        setTimeout(() => countrySearchInput.focus(), 20);
+    }
+
+    countryDropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (countryDropdownMenu.classList.contains('hidden')) {
+            openCountryDropdown();
+        } else {
+            countryDropdownMenu.classList.add('hidden');
+        }
+    });
+
+    countrySearchInput.addEventListener('input', (e) => {
+        renderCountryOptions(e.target.value);
+    });
+
+    countrySearchInput.addEventListener('click', (e) => e.stopPropagation());
+
+    document.addEventListener('click', (e) => {
+        if (!document.getElementById('countryDropdownWrapper').contains(e.target)) {
+            countryDropdownMenu.classList.add('hidden');
+        }
+    });
+
+    function syncMuteUI() {
+        if (sound.muted) {
+            iconSoundOn.classList.add('hidden');
+            iconSoundOff.classList.remove('hidden');
+        } else {
+            iconSoundOn.classList.remove('hidden');
+            iconSoundOff.classList.add('hidden');
+        }
+    }
+    syncMuteUI();
+
+    muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.toggleMute();
+        syncMuteUI();
+    });
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function renderLeaderboard(containerEl, highlightName = "") {
+        const topList = leaderboard.slice(0, 10);
+        if (topList.length === 0) {
+            containerEl.innerHTML = `<div class="text-center text-slate-400 text-xs py-4">Waiting for real players to dive in...</div>`;
+            return;
+        }
+
+        containerEl.innerHTML = topList.map((entry, idx) => {
+            const rank = idx + 1;
+            const isCurrentPlayer = highlightName && entry.name.toLowerCase() === highlightName.toLowerCase();
+            const isRecent = entry.updatedAt && (Date.now() - entry.updatedAt) < 20000;
+            let rankBadge = `<span class="font-mono-num text-xs font-bold text-slate-400 w-6 text-center">#${rank}</span>`;
+            if (rank === 1) rankBadge = `<span class="text-base w-6 text-center">🥇</span>`;
+            else if (rank === 2) rankBadge = `<span class="text-base w-6 text-center">🥈</span>`;
+            else if (rank === 3) rankBadge = `<span class="text-base w-6 text-center">🥉</span>`;
+
+            return `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm ${
+                    isCurrentPlayer
+                        ? 'bg-cyan-500/15 border border-cyan-400/50 text-white'
+                        : 'bg-slate-900/75 border border-slate-800/70 text-slate-200'
+                }">
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${rankBadge}
+                        <span class="inline-flex items-center justify-center w-6 h-4 rounded-[3px] overflow-hidden shrink-0 border border-white/15">
+                            ${getFlagSVG(entry.country)}
+                        </span>
+                        <span class="font-semibold truncate max-w-[130px] sm:max-w-[165px]">${escapeHtml(entry.name)}</span>
+                        ${isCurrentPlayer ? '<span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-cyan-400/20 text-cyan-300">You</span>' : ''}
+                        ${isRecent ? '<span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">LIVE</span>' : ''}
+                    </div>
+                    <span class="font-mono-num font-bold text-cyan-300 ml-2">${entry.score.toLocaleString()}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function refreshAllLeaderboards() {
+        renderLeaderboard(startLeaderboardList, playerProfile.name);
+        renderLeaderboard(gameOverLeaderboardList, playerProfile.name);
+    }
+
+    setSelectedCountry(playerProfile.country);
+    usernameInput.value = playerProfile.name;
+    updateCharCountBadge();
+    refreshAllLeaderboards();
+
+    usernameInput.addEventListener('input', () => {
+        if (usernameInput.value.length > MAX_USERNAME_LEN) {
+            usernameInput.value = usernameInput.value.slice(0, MAX_USERNAME_LEN);
+        }
+        updateCharCountBadge();
+        nameErrorMsg.classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 5. GAME ENGINE STATE, SKY CLOUDS, BIRDS & ANIMATED PILLARS
+    // =========================================================================
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (gameState === 'READY') {
+            shark.x = Math.min(width * 0.28, 260);
+            shark.y = height * 0.46;
+        }
+    }
+
+    const STATE = {
+        START: 'START',
+        READY: 'READY',
+        PLAYING: 'PLAYING',
+        GAMEOVER: 'GAMEOVER'
+    };
+
+    let gameState = STATE.START;
+    let score = 0;
+    let lastZoneIndex = 0;
+    let frameCount = 0;
+    let lastTime = 0;
+    let screenShake = 0;
+    let bannerTimeout = null;
+
+    const shark = {
+        x: 160,
+        y: 300,
+        vy: 0,
+        radius: 17,
+        rotation: 0,
+        tailPhase: 0,
+        finPhase: 0,
+        invulnFlash: 0
+    };
+
+    const GRAVITY = 1120;
+    const JUMP_IMPULSE = -385;
+    const MAX_FALL_SPEED = 490;
+    const BASE_PIPE_SPEED = 180;
+    const PIPE_WIDTH = 70;
+    const PIPE_SPAWN_INTERVAL = 340;
+
+    let pipes = [];
+    let clouds = [];
+    let skyBirds = [];
+    let windWisps = [];
+    let skyScrollFar = 0;
+    let groundScroll = 0;
+
+    function initAmbientEffects() {
+        clouds = [];
+        for (let i = 0; i < 8; i++) {
+            clouds.push({
+                x: Math.random() * (width + 300),
+                y: 55 + Math.random() * Math.max(140, height * 0.48),
+                scale: 0.7 + Math.random() * 0.85,
+                speed: 18 + Math.random() * 24,
+                bobPhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        skyBirds = [];
+        for (let i = 0; i < 14; i++) {
+            skyBirds.push({
+                x: Math.random() * (width + 400),
+                y: 65 + Math.random() * Math.max(170, height - 240),
+                wingSpan: 7 + Math.random() * 7,
+                speed: 45 + Math.random() * 52,
+                flapSpeed: 8.5 + Math.random() * 4.5,
+                flapPhase: Math.random() * Math.PI * 2,
+                wavePhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        windWisps = [];
+        for (let i = 0; i < 18; i++) {
+            windWisps.push({
+                x: Math.random() * width,
+                y: 40 + Math.random() * Math.max(120, height - 120),
+                len: 18 + Math.random() * 34,
+                speed: 65 + Math.random() * 75,
+                alpha: 0.16 + Math.random() * 0.25
+            });
+        }
+    }
+
+    function resetGameEntities() {
+        score = 0;
+        lastZoneIndex = 0;
+        screenShake = 0;
+        pipes = [];
+        shark.x = Math.min(width * 0.28, 260);
+        shark.y = height * 0.45;
+        shark.vy = 0;
+        shark.rotation = 0;
+        shark.invulnFlash = 0;
+        updateHud();
+        broadcastLiveScore(playerProfile.name, playerProfile.country, 0, false);
+    }
+
+    function spawnPipe(spawnX) {
+        const biome = getBiomeForScore(score);
+        const gap = biome.gapSize;
+        const floorHeight = 56;
+        const minTopHeight = 68;
+        const maxTopHeight = Math.max(minTopHeight + 40, height - floorHeight - gap - 68);
+        const topHeight = minTopHeight + Math.random() * (maxTopHeight - minTopHeight);
+
+        const swayAmp = 4 + Math.min(10, Math.floor(score / 200) * 1.2);
+        const swaySpeed = 1.0 + Math.min(1.0, Math.floor(score / 200) * 0.1);
+        const swayPhase = Math.random() * Math.PI * 2;
+
+        const kelpSeeds = [];
+        for (let i = 0; i < 4; i++) {
+            kelpSeeds.push({
+                offsetRatio: (i + 0.5) / 4,
+                len: 14 + Math.random() * 14,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        const polyps = [];
+        for (let i = 0; i < 5; i++) {
+            polyps.push({
+                yRatio: 0.16 + i * 0.17,
+                side: i % 2 === 0 ? -1 : 1,
+                radius: 2.6 + (i % 3) * 1.1,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        pipes.push({
+            x: spawnX,
+            baseTopHeight: topHeight,
+            topHeight: topHeight,
+            gap: gap,
+            width: PIPE_WIDTH,
+            passed: false,
+            spawnAnim: 0,
+            swayAmp,
+            swaySpeed,
+            swayPhase,
+            pulsePhase: Math.random() * Math.PI * 2,
+            shockwave: 0,
+            kelpSeeds,
+            polyps
+        });
+    }
+
+    function triggerZoneBanner(biome) {
+        bannerZoneTitle.textContent = biome.name;
+        bannerZoneSub.textContent = biome.desc;
+        zoneUnlockBanner.classList.remove('hidden');
+        zoneUnlockBanner.classList.remove('zone-banner-anim');
+        void zoneUnlockBanner.offsetWidth;
+        zoneUnlockBanner.classList.add('zone-banner-anim');
+
+        clearTimeout(bannerTimeout);
+        bannerTimeout = setTimeout(() => {
+            zoneUnlockBanner.classList.add('hidden');
+        }, 2800);
+    }
+
+    function updateHud() {
+        const clampedScore = Math.min(MAX_SCORE_CAP, score);
+        hudScore.textContent = clampedScore.toLocaleString();
+        hudBestBadge.textContent = `Best: ${playerProfile.bestScore.toLocaleString()}`;
+
+        const biome = getBiomeForScore(clampedScore);
+        const zoneStart = biome.index * POINTS_PER_ZONE;
+        const zoneEnd = Math.min(MAX_SCORE_CAP, zoneStart + POINTS_PER_ZONE - 1);
+        const progressPct = clampedScore >= MAX_SCORE_CAP
+            ? 100
+            : Math.min(100, Math.max(0, ((clampedScore - zoneStart) / POINTS_PER_ZONE) * 100));
+
+        hudZoneName.textContent = biome.name;
+        hudZoneRange.textContent = clampedScore >= MAX_SCORE_CAP ? "MAX CAP" : `${zoneStart} - ${zoneEnd}`;
+        hudZoneProgress.style.width = `${progressPct}%`;
+        hudPlayerFlag.innerHTML = getFlagSVG(playerProfile.country);
+        hudPlayerName.textContent = playerProfile.name;
+
+        if (biome.index > lastZoneIndex && gameState === STATE.PLAYING) {
+            lastZoneIndex = biome.index;
+            sound.playZoneUnlock();
+            triggerZoneBanner(biome);
+        }
+    }
+
+    // =========================================================================
+    // 6. STATE TRANSITIONS & CONTROLS
+    // =========================================================================
+    function showStartScreen() {
+        gameState = STATE.START;
+        hudOverlay.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        usernameInput.value = playerProfile.name;
+        setSelectedCountry(playerProfile.country);
+        updateCharCountBadge();
+        nameErrorMsg.classList.add('hidden');
+        refreshAllLeaderboards();
+    }
+
+    function enterReadyState() {
+        startScreen.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        hudOverlay.classList.remove('hidden');
+        readyPrompt.classList.remove('hidden');
+        gameState = STATE.READY;
+        resetGameEntities();
+    }
+
+    function startPlayingAndFlap() {
+        if (gameState === STATE.READY) {
+            gameState = STATE.PLAYING;
+            readyPrompt.classList.add('hidden');
+            spawnPipe(width + 80);
+            spawnPipe(width + 80 + PIPE_SPAWN_INTERVAL);
+            spawnPipe(width + 80 + PIPE_SPAWN_INTERVAL * 2);
+        }
+        if (gameState === STATE.PLAYING) {
+            shark.vy = JUMP_IMPULSE;
+            shark.finPhase += 1.4;
+            sound.playSwim();
+        }
+    }
+
+    function triggerGameOver(reasonText = "Obstacle Collision!") {
+        if (gameState === STATE.GAMEOVER) return;
+        gameState = STATE.GAMEOVER;
+        screenShake = 14;
+        shark.invulnFlash = 1.0;
+        sound.playCrash();
+
+        const finalCapped = Math.min(MAX_SCORE_CAP, score);
+        const isNewBest = finalCapped > playerProfile.bestScore;
+        if (isNewBest) {
+            playerProfile.bestScore = finalCapped;
+            saveProfile(playerProfile);
+        }
+
+        submitScoreToLeaderboard(playerProfile.name, playerProfile.country, finalCapped);
+
+        const biome = getBiomeForScore(finalCapped);
+        gameOverBadge.textContent = reasonText;
+        gameOverTitle.textContent = finalCapped >= MAX_SCORE_CAP ? "SKY MASTERED!" : "GAME OVER";
+        finalScoreVal.textContent = finalCapped.toLocaleString();
+        finalBestVal.textContent = playerProfile.bestScore.toLocaleString();
+        finalZoneVal.textContent = biome.name;
+        newRecordTag.classList.toggle('hidden', !isNewBest);
+
+        refreshAllLeaderboards();
+
+        setTimeout(() => {
+            if (gameState === STATE.GAMEOVER) {
+                hudOverlay.classList.add('hidden');
+                gameOverScreen.classList.remove('hidden');
+            }
+        }, 320);
+    }
+
+    startPlayBtn.addEventListener('click', () => {
+        sound.init();
+        const rawInput = usernameInput.value.trim();
+        if (rawInput.length > MAX_USERNAME_LEN) {
+            nameErrorMsg.textContent = `Username must be ${MAX_USERNAME_LEN} characters or fewer.`;
+            nameErrorMsg.classList.remove('hidden');
+            usernameInput.focus();
+            return;
+        }
+
+        const chosenName = normalizeUsername(rawInput) || "Sharky";
+        if (isUsernameTaken(chosenName, leaderboard, playerProfile.name)) {
+            nameErrorMsg.textContent = `"${chosenName}" is already taken! Choose a unique name.`;
+            nameErrorMsg.classList.remove('hidden');
+            usernameInput.focus();
+            return;
+        }
+
+        nameErrorMsg.classList.add('hidden');
+        const oldNameLower = playerProfile.name.toLowerCase();
+        const newNameLower = chosenName.toLowerCase();
+
+        if (oldNameLower !== newNameLower) {
+            const oldIdx = leaderboard.findIndex(e => e.name.toLowerCase() === oldNameLower);
+            const carriedBest = oldIdx >= 0 ? Math.max(playerProfile.bestScore, leaderboard[oldIdx].score) : playerProfile.bestScore;
+            if (oldIdx >= 0) {
+                leaderboard.splice(oldIdx, 1);
+            }
+            playerProfile.name = chosenName;
+            playerProfile.country = selectedCountryCode;
+            playerProfile.bestScore = carriedBest;
+            saveProfile(playerProfile);
+            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore);
+        } else {
+            playerProfile.name = chosenName;
+            playerProfile.country = selectedCountryCode;
+            saveProfile(playerProfile);
+            submitScoreToLeaderboard(playerProfile.name, playerProfile.country, playerProfile.bestScore);
+        }
+
+        enterReadyState();
+    });
+
+    playAgainBtn.addEventListener('click', () => {
+        sound.init();
+        enterReadyState();
+    });
+
+    changeProfileBtn.addEventListener('click', () => {
+        showStartScreen();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            if (document.activeElement === usernameInput || document.activeElement === countrySearchInput) {
+                return;
+            }
+            e.preventDefault();
+            if (gameState === STATE.READY || gameState === STATE.PLAYING) {
+                startPlayingAndFlap();
+            }
+        }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        if (gameState === STATE.READY || gameState === STATE.PLAYING) {
+            startPlayingAndFlap();
+        }
+    });
+
+    // =========================================================================
+    // 7. PHYSICS & COLLISION UPDATE LOOP
+    // =========================================================================
+    function update(dt) {
+        frameCount++;
+        const currentScore = Math.min(MAX_SCORE_CAP, score);
+        const biome = getBiomeForScore(currentScore);
+        const moveSpeed = BASE_PIPE_SPEED * biome.speedMult;
+
+        if (gameState === STATE.START || gameState === STATE.READY) {
+            skyScrollFar = (skyScrollFar + moveSpeed * 0.16 * dt) % 1400;
+            groundScroll = (groundScroll + moveSpeed * 0.65 * dt) % 120;
+        } else if (gameState === STATE.PLAYING) {
+            skyScrollFar = (skyScrollFar + moveSpeed * 0.22 * dt) % 1400;
+            groundScroll = (groundScroll + moveSpeed * dt) % 120;
+        }
+
+        for (const cl of clouds) {
+            const cSpeed = gameState === STATE.PLAYING ? cl.speed + moveSpeed * 0.14 : cl.speed;
+            cl.x -= cSpeed * dt;
+            if (cl.x < -220) {
+                cl.x = width + 180 + Math.random() * 140;
+                cl.y = 55 + Math.random() * Math.max(140, height * 0.48);
+            }
+        }
+
+        for (const b of skyBirds) {
+            const bSpeed = gameState === STATE.PLAYING ? b.speed + moveSpeed * 0.22 : b.speed;
+            b.x -= bSpeed * dt;
+            b.y += Math.sin(frameCount * 0.035 + b.wavePhase) * 12 * dt;
+            b.flapPhase += dt * b.flapSpeed;
+            if (b.x < -70) {
+                b.x = width + 80 + Math.random() * 180;
+                b.y = 65 + Math.random() * Math.max(170, height - 240);
+            }
+        }
+
+        for (const w of windWisps) {
+            w.x -= (w.speed + (gameState === STATE.PLAYING ? moveSpeed * 0.35 : 0)) * dt;
+            if (w.x < -80) {
+                w.x = width + 60 + Math.random() * 140;
+                w.y = 40 + Math.random() * Math.max(120, height - 120);
+            }
+        }
+
+        if (gameState === STATE.START) {
+            shark.x = width * 0.22;
+            shark.y = height * 0.45 + Math.sin(frameCount * 0.045) * 14;
+            shark.rotation = Math.sin(frameCount * 0.045) * 0.08;
+            shark.tailPhase += dt * 11;
+            shark.finPhase += dt * 5;
+            return;
+        }
+
+        if (gameState === STATE.READY) {
+            shark.x = Math.min(width * 0.28, 260);
+            shark.y = height * 0.46 + Math.sin(frameCount * 0.06) * 12;
+            shark.rotation = Math.sin(frameCount * 0.06) * 0.1;
+            shark.tailPhase += dt * 12;
+            shark.finPhase += dt * 6;
+            return;
+        }
+
+        if (gameState === STATE.PLAYING) {
+            shark.vy = Math.min(MAX_FALL_SPEED, shark.vy + GRAVITY * dt);
+            shark.y += shark.vy * dt;
+
+            const targetRot = shark.vy < 0
+                ? Math.max(-0.48, shark.vy * 0.0011)
+                : Math.min(1.15, (shark.vy / MAX_FALL_SPEED) * 1.15);
+            shark.rotation += (targetRot - shark.rotation) * Math.min(1, dt * 12);
+
+            const tailSpeed = shark.vy < 0 ? 22 : 13;
+            shark.tailPhase += dt * tailSpeed;
+            shark.finPhase += dt * 7;
+
+            if (shark.y - shark.radius < 0) {
+                shark.y = shark.radius;
+                shark.vy = 0;
+            }
+
+            const floorY = height - 56;
+            if (shark.y + shark.radius >= floorY) {
+                shark.y = floorY - shark.radius;
+                triggerGameOver("Hit the Horizon!");
+                return;
+            }
+
+            const lastPipe = pipes[pipes.length - 1];
+            if (!lastPipe || (width - lastPipe.x) >= PIPE_SPAWN_INTERVAL) {
+                spawnPipe(width + 60);
+            }
+
+            const timeSec = frameCount / 60;
+            const hitRadius = shark.radius * 0.68;
+
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                const p = pipes[i];
+                p.x -= moveSpeed * dt;
+                p.spawnAnim = Math.min(1, p.spawnAnim + dt * 4.5);
+                if (p.shockwave > 0) {
+                    p.shockwave = Math.max(0, p.shockwave - dt * 2.4);
+                }
+
+                const liveSway = Math.sin(timeSec * p.swaySpeed + p.swayPhase) * p.swayAmp;
+                const minTop = 64;
+                const maxTop = Math.max(minTop + 30, floorY - p.gap - 64);
+                p.topHeight = Math.max(minTop, Math.min(maxTop, p.baseTopHeight + liveSway));
+
+                if (!p.passed && (p.x + p.width / 2) < shark.x) {
+                    p.passed = true;
+                    p.shockwave = 1.0;
+                    if (score < MAX_SCORE_CAP) {
+                        score = Math.min(MAX_SCORE_CAP, score + 1);
+                        sound.playScore();
+                        updateHud();
+                        upsertLeaderboardEntry(playerProfile.name, playerProfile.country, Math.max(playerProfile.bestScore, score), false);
+                        refreshAllLeaderboards();
+                        broadcastLiveScore(playerProfile.name, playerProfile.country, score, false);
+                    }
+                }
+
+                const topPipeBottom = p.topHeight;
+                const bottomPipeTop = p.topHeight + p.gap;
+
+                const hitsX = (shark.x + hitRadius > p.x) && (shark.x - hitRadius < p.x + p.width);
+                if (hitsX) {
+                    const hitsTop = (shark.y - hitRadius) < topPipeBottom;
+                    const hitsBottom = (shark.y + hitRadius) > bottomPipeTop;
+                    if (hitsTop || hitsBottom) {
+                        triggerGameOver("Sky Pillar Hit!");
+                        return;
+                    }
+                }
+
+                if (p.x + p.width < -120) {
+                    pipes.splice(i, 1);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 8. RENDERING: SKY BACKDROP, CLOUDS, FLYING BIRDS, PILLARS & SHARK
+    // =========================================================================
+    function drawCloud(cl, color) {
+        ctx.save();
+        ctx.translate(cl.x, cl.y);
+        ctx.scale(cl.scale, cl.scale);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(-28, 8, 22, 0, Math.PI * 2);
+        ctx.arc(-4, -4, 28, 0, Math.PI * 2);
+        ctx.arc(24, 4, 22, 0, Math.PI * 2);
+        ctx.roundRect(-42, 6, 84, 22, 11);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawBird(b, color) {
+        const wingY = Math.sin(b.flapPhase) * (b.wingSpan * 0.75);
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-b.wingSpan, wingY * 0.4);
+        ctx.quadraticCurveTo(-b.wingSpan * 0.45, -wingY, 0, 0);
+        ctx.quadraticCurveTo(b.wingSpan * 0.45, -wingY, b.wingSpan, wingY * 0.4);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawBackground(biome) {
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, biome.bgTop);
+        grad.addColorStop(0.62, biome.bgBottom);
+        grad.addColorStop(1, biome.horizonColor);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        const floorY = height - 56;
+        const timeSec = frameCount / 60;
+
+        // Sun / celestial orb in the sky
+        ctx.save();
+        const sunX = width * 0.78 - skyScrollFar * 0.04;
+        const sunY = Math.max(95, height * 0.22);
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95);
+        sunGlow.addColorStop(0, "rgba(255, 251, 235, 0.95)");
+        sunGlow.addColorStop(0.35, "rgba(254, 240, 138, 0.45)");
+        sunGlow.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Drifting sky clouds
+        for (const cl of clouds) {
+            const bobY = Math.sin(timeSec * 1.4 + cl.bobPhase) * 3;
+            drawCloud({ ...cl, y: cl.y + bobY }, biome.cloudColor);
+        }
+
+        // Distant sky mountains / cloud ridge along horizon
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        for (let rx = 0; rx <= width + 60; rx += 60) {
+            const worldRx = rx + skyScrollFar * 0.55;
+            const ridgeH = 68 + Math.sin(worldRx * 0.006) * 28 + Math.cos(worldRx * 0.013) * 16;
+            ctx.lineTo(rx, floorY - ridgeH);
+        }
+        ctx.lineTo(width, floorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Flying birds across the sky
+        for (const b of skyBirds) {
+            drawBird(b, biome.birdColor);
+        }
+
+        // Wind streaks in the air
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const w of windWisps) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.globalAlpha = w.alpha;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(w.x, w.y);
+            ctx.lineTo(w.x + w.len, w.y);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // Sky horizon ground strip
+        ctx.save();
+        const groundGrad = ctx.createLinearGradient(0, floorY, 0, height);
+        groundGrad.addColorStop(0, "#0f172a");
+        groundGrad.addColorStop(1, "#020617");
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, floorY, width, 56);
+
+        ctx.strokeStyle = biome.accent;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = biome.accent;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(width, floorY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = biome.pipeGlow;
+        for (let rx = -groundScroll; rx < width + 120; rx += 120) {
+            ctx.fillRect(rx, floorY + 12, 46, 4);
+        }
+        ctx.restore();
+    }
+
+    function drawCoralPillar(x, y, w, h, isTop, biome, pipeObj) {
+        if (h <= 4) return;
+        const timeSec = frameCount / 60;
+        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 4.2 + pipeObj.pulsePhase);
+        const breath = Math.sin(timeSec * 3.1 + pipeObj.pulsePhase) * 2.2;
+        const drawX = x - breath * 0.5;
+        const drawW = w + breath;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(drawX, 0, drawX + drawW, 0);
+        grad.addColorStop(0, biome.pipeSecondary);
+        grad.addColorStop(0.45, biome.pipePrimary);
+        grad.addColorStop(1, "#020617");
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = biome.accent;
+        ctx.lineWidth = 1.75;
+        ctx.shadowColor = biome.pipeGlow;
+        ctx.shadowBlur = 12 + pulse * 7;
+
+        ctx.beginPath();
+        ctx.roundRect(drawX, y, drawW, h, isTop ? [0, 0, 12, 12] : [12, 12, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Animated waving energy veins inside pillar
+        ctx.strokeStyle = biome.accent;
+        ctx.globalAlpha = 0.25 + 0.3 * pulse;
+        ctx.lineWidth = 1.6;
+        const veinX = drawX + drawW * 0.5;
+        ctx.beginPath();
+        const steps = Math.max(2, Math.floor(h / 24));
+        for (let s = 0; s <= steps; s++) {
+            const vy = y + 8 + ((h - 16) * (s / steps));
+            const vx = veinX + Math.sin(timeSec * 4.5 + s * 1.1 + pipeObj.pulsePhase) * 5;
+            if (s === 0) ctx.moveTo(vx, vy);
+            else ctx.lineTo(vx, vy);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Pulsing bioluminescent coral polyps along pillar sides
+        if (pipeObj.polyps && h > 36) {
+            for (const pol of pipeObj.polyps) {
+                const py = y + 14 + (h - 28) * pol.yRatio;
+                const pGlow = 0.45 + 0.55 * Math.sin(timeSec * 5 + pol.phase);
+                const px = pol.side < 0 ? drawX + 2 : drawX + drawW - 2;
+                ctx.fillStyle = biome.accent;
+                ctx.globalAlpha = pGlow;
+                ctx.beginPath();
+                ctx.arc(px, py, pol.radius * (0.85 + 0.25 * pGlow), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // Swaying kelp fronds near gap lip
+        for (const k of pipeObj.kelpSeeds) {
+            const kx = drawX + drawW * k.offsetRatio;
+            const ky = isTop ? (y + h) : y;
+            const sway = Math.sin(timeSec * 3.8 + k.phase) * 8.5;
+            ctx.strokeStyle = biome.accent;
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            ctx.moveTo(kx, ky);
+            ctx.quadraticCurveTo(kx + sway * 0.6, ky + (isTop ? 7 : -7), kx + sway, ky + (isTop ? k.len : -k.len));
+            ctx.stroke();
+        }
+
+        // Animated lip cap with pulsing energy core
+        const capH = 16;
+        const capY = isTop ? (y + h - capH) : y;
+        ctx.fillStyle = biome.pipePrimary;
+        ctx.strokeStyle = biome.accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(drawX - 4, capY, drawW + 8, capH, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = biome.accent;
+        ctx.globalAlpha = 0.35 + 0.45 * pulse;
+        ctx.beginPath();
+        ctx.roundRect(drawX + 6, capY + 5, Math.max(8, drawW - 12), capH - 10, 4);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+    }
+
+    function drawPipes(biome) {
+        const floorY = height - 56;
+        for (const p of pipes) {
+            const scaleY = 0.2 + 0.8 * p.spawnAnim;
+            const topH = Math.max(12, p.topHeight * scaleY);
+            const bottomY = p.topHeight + p.gap;
+            const bottomH = Math.max(12, (floorY - bottomY) * scaleY);
+
+            drawCoralPillar(p.x, 0, p.width, topH, true, biome, p);
+            drawCoralPillar(p.x, floorY - bottomH, p.width, bottomH, false, biome, p);
+
+            if (p.shockwave > 0) {
+                ctx.save();
+                const ringR = 14 + (1 - p.shockwave) * 44;
+                ctx.strokeStyle = biome.accent;
+                ctx.globalAlpha = p.shockwave * 0.7;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(p.x + p.width * 0.5, p.topHeight + p.gap * 0.5, ringR, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+    }
+
+    function drawShark(biome) {
+        ctx.save();
+        ctx.translate(shark.x, shark.y);
+        ctx.rotate(shark.rotation);
+
+        if (shark.invulnFlash > 0 && Math.floor(frameCount / 3) % 2 === 0) {
+            ctx.globalAlpha = 0.55;
+        }
+
+        const tailSwing = Math.sin(shark.tailPhase) * 9;
+        const finFlap = Math.sin(shark.finPhase) * 3.5;
+
+        // Tail fin
+        ctx.fillStyle = "#0284c7";
+        ctx.strokeStyle = "#bae6fd";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-31, -13 + tailSwing);
+        ctx.lineTo(-26, 0 + tailSwing * 0.4);
+        ctx.lineTo(-31, 13 + tailSwing);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dorsal fin
+        ctx.fillStyle = "#0369a1";
+        ctx.beginPath();
+        ctx.moveTo(-4, -12);
+        ctx.lineTo(3, -24 - finFlap);
+        ctx.lineTo(10, -11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Shark body
+        const bodyGrad = ctx.createLinearGradient(0, -16, 0, 16);
+        bodyGrad.addColorStop(0, "#38bdf8");
+        bodyGrad.addColorStop(0.55, "#0284c7");
+        bodyGrad.addColorStop(1, "#e0f2fe");
+
+        ctx.fillStyle = bodyGrad;
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 1.8;
+        ctx.shadowColor = biome.accent;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 23, 14.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Pectoral fin
+        ctx.fillStyle = "#7dd3fc";
+        ctx.beginPath();
+        ctx.moveTo(-2, 4);
+        ctx.lineTo(-10, 16 + finFlap);
+        ctx.lineTo(7, 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eye
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(11, -4, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#020617";
+        ctx.beginPath();
+        ctx.arc(12.2, -4, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(12.8, -4.8, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gill slits
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.lineWidth = 1.4;
+        for (let g = 0; g < 3; g++) {
+            const gx = -1 - g * 4;
+            ctx.beginPath();
+            ctx.moveTo(gx, -5);
+            ctx.lineTo(gx - 1, 3);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function render() {
+        const biome = getBiomeForScore(score);
+        ctx.save();
+        if (screenShake > 0) {
+            const sx = (Math.random() - 0.5) * screenShake;
+            const sy = (Math.random() - 0.5) * screenShake;
+            ctx.translate(sx, sy);
+        }
+
+        drawBackground(biome);
+        drawPipes(biome);
+        drawShark(biome);
+
+        ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTime) / 1000));
+        lastTime = timestamp;
+
+        try {
+            update(dt);
+            render();
+        } catch (err) {
+            console.error("Game loop error:", err);
+        }
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    initAmbientEffects();
+    updateHud();
+    requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
